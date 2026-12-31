@@ -6,8 +6,8 @@ const sans=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const ico=p=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const ext='target="_blank" rel="noopener"',tel=t=>'tel:'+t.replace(/[\s.]/g,'');
 const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
-const I={accueil:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',agenda:'<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>',carte:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',services:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',signaler:'<path d="M12 4 2.500 20h19zM12 10v4M12 17v.1"/>',tel:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',film:'<path d="M3 5h18v14H3zM8 5v14M16 5v14M3 12h18"/>',bac:'<path d="M5 7h14l-1.500 13h-11zM3 7h18M9 7V4h6v3"/>',lieu:'<path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',gens:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>',alerte:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>'};
-const VUES={accueil:'Accueil',agenda:'Agenda',carte:'Carte',services:'Infos',signaler:'Signaler'};
+const I={accueil:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',agenda:'<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>',carte:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',services:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',signaler:'<path d="M12 4 2.500 20h19zM12 10v4M12 17v.1"/>',tel:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',film:'<path d="M3 5h18v14H3zM8 5v14M16 5v14M3 12h18"/>',bac:'<path d="M5 7h14l-1.500 13h-11zM3 7h18M9 7V4h6v3"/>',lieu:'<path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',gens:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>',compte:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>',alerte:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>'};
+const VUES={accueil:'Accueil',agenda:'Agenda',carte:'Carte',services:'Infos',signaler:'Signaler',compte:'Compte'};
 // Un raccourci peut viser une partie précise d'une vue
 const DANS={numeros:'services',cine:'agenda'};
 $('nav').innerHTML=Object.entries(VUES).map(([k,n])=>`<a href="#${k}">${ico(I[k])}${n}</a>`).join('');
@@ -75,8 +75,11 @@ function va(){lu[ici]=$('contenu').scrollTop;const avant=ici;ici=location.hash;
   for(const k of [...Object.keys(VUES),'page'])$('v-'+k).hidden=k!==v;
   for(const a of $('nav').children){const on=a.hash==='#'+onglet;on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
   if(v==='carte')carte();
+  if(v==='compte')compte();
+  if(v==='accueil')bonjour();
+  if(v==='signaler')$('mon-ad').hidden=!moi().ad;
   if(v==='page')page(h,avant);
-  document.title=(v==='page'?$('page').querySelector('h1')?.textContent||'Page':VUES[v])+' | Appli Voreppe, prototype';
+  document.title=(v==='page'?$('page').querySelector('h1')?.textContent||'Page':v==='compte'?'Mon compte':VUES[v])+' | Appli Voreppe, prototype';
   if(DANS[h])$(h).scrollIntoView();else if(ouvrir!==null&&$('s'+ouvrir)){$('s'+ouvrir).open=true;$('s'+ouvrir).scrollIntoView()}else $('contenu').scrollTop=retour?lu[ici]||0:0;
   ouvrir=null;retour=false}
 let retour=false;addEventListener('popstate',()=>{retour=!clic;clic=false});let clic=false;
@@ -97,7 +100,7 @@ function page(h){const P=$('page');
     P.innerHTML=`<h1>${esc(D.rubriques[r])}</h1><ul class="liste">${L.map(p=>p.u==='/vos-demarches'?p.s.map((s,i)=>s.t?rang(p.id,s.t,'',` data-s="${i}"`):'').join(''):rang(p.id,p.t,p.ad||p.s.filter(s=>s.t).map(s=>s.t).slice(0,3).join(', '))).join('')}</ul>`;return}
   const p=PAR[h];if(!p)return perdu(P);
   const itin=p.geo?`https://www.openstreetmap.org/directions?to=${p.geo[0]}%2C${p.geo[1]}`:'';
-  P.innerHTML=`<h1>${esc(p.t)}</h1>`
+  P.innerHTML=`<h1>${esc(p.t)}</h1>${etoile(p.id,p.t)}`
    +(p.k==='actus'&&p.d?`<p class="pt">Publié le ${long(p.d)}</p>`:'')
    +(p.k==='agenda'?`<div class="infos"><p>${esc(jl(p.d))}${p.f?' au '+esc(jl(p.f)):''}${p.h?', '+esc(p.h):''}</p>${p.l||p.ad?`<p>${esc([p.l,p.ad].filter(Boolean).join(', '))}</p>`:''}</div>`:'')
    +(p.k!=='agenda'&&(p.ad||p.tel||itin)?`<div class="infos">${p.ad?`<p>${esc(p.ad)}</p>`:''}<div class="acts">${p.tel?`<a class="btn" href="${esc(tel(p.tel))}">Appeler le ${esc(p.tel)}</a>`:''}${itin?`<a class="btn" href="${itin}" ${ext}>Itinéraire</a>`:''}</div></div>`:'')
@@ -111,7 +114,7 @@ function assos(P){const C=[...new Set(D.assos.map(a=>a.c))].sort((a,b)=>a.locale
   const maj=()=>{const m=mots($('qa').value),L=D.assos.filter(a=>(!c||a.c===c)&&m.every(w=>sans([a.t,a.p,a.c].join(' ')).includes(w)));
     $('ca').innerHTML=['',...C].map(x=>`<button type="button" data-c="${esc(x)}" aria-pressed="${x===c}">${esc(x||'Toutes')}</button>`).join('');
     $('na').textContent=L.length?`${L.length} association${L.length>1?'s':''}. Le contact est sur la fiche de la ville.`:'Aucune association trouvée.';
-    $('la').innerHTML=L.map(a=>`<div class="asso"><b>${esc(a.t)}</b><small>${esc(a.c)}</small>${a.p?`<p>${esc(a.p)}</p>`:''}<a href="${esc(a.u)}" ${ext}>Fiche et contact</a>${/^https?:/.test(a.w)?`<a href="${esc(a.w)}" ${ext}>Site de l’association</a>`:''}</div>`).join('')};
+    $('la').innerHTML=L.map(a=>`<div class="asso"><b>${esc(a.t)}</b><small>${esc(a.c)}</small>${a.p?`<p>${esc(a.p)}</p>`:''}<a href="${esc(a.u)}" ${ext}>Fiche et contact</a>${/^https?:/.test(a.w)?`<a href="${esc(a.w)}" ${ext}>Site de l’association</a>`:''}${etoile(a.u,a.t)}</div>`).join('')};
   $('ca').onclick=e=>{const b=e.target.closest('button');if(b){c=b.dataset.c;maj();[...$('ca').children].find(x=>x.dataset.c===c).focus()}};$('qa').oninput=maj;if(voulu){$('qa').value=voulu;voulu=''}maj()}
 let voulu='';
 
@@ -157,20 +160,67 @@ function demarre(d){D=d;const auj=paris().iso;
   if(D.mairie)$('hor').innerHTML=D.mairie.map((p,i)=>`<div${i===sem(auj)?' class="auj"':''}><dt>${JOURS[i]}</dt><dd>${i===sem(auj)&&ferie(auj)?'Fermée, jour férié':p.map(s=>s.split('-').map(hh).join(' à ')).join(', ')||'Fermée'}</dd></div>`).join('');
   signal(D.signal);va()}
 
+// Mon compte : tout reste dans la mémoire de l'appareil, rien n'est envoyé
+const CLE='voreppe-compte';
+function moi(){let m={};try{m=JSON.parse(localStorage.getItem(CLE))||{}}catch{}return{nom:String(m.nom||''),ad:String(m.ad||''),fav:Array.isArray(m.fav)?m.fav:[],sig:Array.isArray(m.sig)?m.sig:[]}}
+const garder=m=>{try{localStorage.setItem(CLE,JSON.stringify(m));return true}catch{return false}};
+const PLEIN='Impossible d’enregistrer sur cet appareil. La navigation privée peut en être la cause.';
+const ETOILE='<path d="m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1.100 5.900-5.300-2.900-5.300 2.900 1.100-5.900L3.500 9.700l5.900-.8z"/>';
+const favori=id=>moi().fav.some(f=>f.id===id);
+function bascule(id,t){const m=moi(),i=m.fav.findIndex(f=>f.id===id);i<0?m.fav.push({id,t}):m.fav.splice(i,1);return garder(m)}
+const etoile=(id,t)=>{const on=favori(id);return`<button type="button" class="etoile" data-fav="${esc(id)}" data-t="${esc(t)}" aria-pressed="${on}" aria-label="Favori : ${esc(t)}">${ico(ETOILE)}<span>${on?'Dans mes favoris':'Ajouter à mes favoris'}</span></button>`};
+addEventListener('click',e=>{const b=e.target.closest?.('[data-fav]');if(!b)return;
+  if(!bascule(b.dataset.fav,b.dataset.t)){b.querySelector('span').textContent=PLEIN;return}
+  const on=favori(b.dataset.fav);b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'Dans mes favoris':'Ajouter à mes favoris';bonjour()});
+// Un favori retrouve sa page, sa prochaine date, ou signale qu'il a disparu du site
+function suivi(f){const auj=paris().iso;
+  if(f.id.startsWith('http'))return D.assos.some(a=>a.u===f.id)?{...f,h:'associations',x:'Association',as:f.t}:{...f,x:'N’est plus sur le site de la ville'};
+  const p=PAR[f.id];if(!p)return{...f,x:'N’est plus sur le site de la ville'};
+  const o={...f,t:p.t,h:p.id};
+  if(p.k==='agenda')return(p.f||p.d)>=auj?{...o,d:p.d<auj?auj:p.d,x:p.d<auj?'En cours, jusqu’au '+long(p.f):[jl(p.d),p.h].filter(Boolean).join(', ')}:{...o,x:'Passé, '+long(p.f||p.d)};
+  if(p.k==='films'){const s=avenir().find(x=>x.f===p);return s?{...o,d:s.d,x:`Prochaine séance ${jl(s.d)} à ${hh(s.h.replace('h',':'))}`}:{...o,x:'Plus de séance annoncée'}}
+  return{...o,x:p.k==='actus'?'Actualité':D.rubriques[p.r]}}
+const suivis=()=>moi().fav.map(suivi).sort((a,b)=>(a.d||'9').localeCompare(b.d||'9'));
+function bonjour(){const m=moi(),p=D&&suivis().find(f=>f.d);$('bonjour').hidden=!m.nom&&!p;
+  $('bonjour').innerHTML=`${ico(I.compte)}<span>${m.nom?'Bonjour '+esc(m.nom):'Mon compte'}<small>${p?esc(p.t+' : '+p.x):'Ouvrir mon espace'}</small></span>`}
+// Les vrais comptes en ligne : adresse relevée sur le site de la ville, sinon la page qui en parle
+const COMPTES=[['Espace Famille','Cantine, périscolaire, petite enfance','espacefamille.','p-inscriptions-restauration-scolaire-periscolaire'],['Médiathèque','Réseau de lecture du Pays Voironnais','biblio-paysvoironnais.','p-les-equipements-mediatheque-stravinsky'],['École de musique','Inscriptions et réinscriptions','imuse-saiga','p-les-equipements-ecole-de-musique'],['Guichet d’urbanisme','Déposer et suivre un dossier de travaux','gnau','p-urbanisme']];
+function comptes(){return COMPTES.map(([t,s,cle,id])=>{const p=PAR[id];if(!p)return'';
+  const u=p.s.flatMap(x=>[...new DOMParser().parseFromString(x.h,'text/html').querySelectorAll('a[href^="https://"]')].map(a=>a.href)).find(u=>new URL(u).hostname.includes(cle));
+  return`<li><a ${u?`href="${esc(u)}" ${ext}`:`href="#${id}"`}><span>${esc(t)}<small>${esc(s)}</small></span></a></li>`}).join('')}
+function compte(dit=''){const m=moi(),F=D?suivis():[];
+  $('salut').textContent=m.nom?`Bonjour ${m.nom}`:'Mon compte';
+  $('dit-compte').textContent=dit;$('nom').value=m.nom;$('ad').value=m.ad;
+  $('favs').innerHTML=F.map(f=>`<li><${f.h?`a href="#${esc(f.h)}"${f.as?` data-as="${esc(f.as)}"`:''}`:'div'}><span>${esc(f.t)}<small>${esc(f.x)}</small></span></${f.h?'a':'div'}><button type="button" class="oter" data-oter="${esc(f.id)}" aria-label="Retirer ${esc(f.t)}">Retirer</button></li>`).join('')||'<li><p class="pt">Rien pour l’instant. Ouvrez un rendez-vous, un film, une association ou une page d’infos, puis touchez l’étoile.</p></li>';
+  $('sigs').innerHTML=m.sig.map((s,i)=>`<details><summary><span>${esc(s.t)}<small>Préparé le ${esc(long(s.d))}</small></span></summary><pre>${esc(s.x)}</pre><div class="acts"><button type="button" class="btn" data-copie="${i}">Copier</button><button type="button" class="btn" data-jette="${i}">Supprimer</button></div></details>`).join('')||'<p class="pt">Aucun. Après avoir préparé un signalement, vous pourrez le garder ici.</p>';
+  $('enligne').innerHTML=D?comptes():'';$('sur').hidden=true;$('efface').hidden=false}
+const redit=t=>{compte(t);bonjour();$('dit-compte').focus()};
+$('v-compte').addEventListener('click',async e=>{const b=e.target.closest('button,[data-as]');if(!b)return;const m=moi(),k=b.dataset;
+  if(k.as)voulu=k.as;
+  else if(k.oter){m.fav=m.fav.filter(f=>f.id!==k.oter);redit(garder(m)?'Favori retiré.':PLEIN)}
+  else if(k.jette){m.sig.splice(+k.jette,1);redit(garder(m)?'Signalement supprimé.':PLEIN)}
+  else if(k.copie){try{await navigator.clipboard.writeText(m.sig[+k.copie].x);b.textContent='Copié'}catch{b.textContent='Copie impossible'}}
+  else if(b.id==='efface'){b.hidden=true;$('sur').hidden=false;$('non').focus()}
+  else if(b.id==='non'){$('sur').hidden=true;$('efface').hidden=false;$('efface').focus()}
+  else if(b.id==='oui'){let ok=true;try{localStorage.removeItem(CLE);localStorage.removeItem('voreppe-signal')}catch{ok=false}$('sig').reset();$('photo').onchange?.();$('pret').hidden=true;$('pret').innerHTML='';redit(ok?'Votre espace est effacé de cet appareil.':PLEIN)}});
+$('infos-moi').onsubmit=e=>{e.preventDefault();const m=moi();m.nom=$('nom').value.trim();m.ad=$('ad').value.trim();redit(garder(m)?'Enregistré sur cet appareil.':PLEIN)};
+
 // Signalement : l'appli rédige, la personne envoie
 function signal(S){
   $('types').innerHTML=S.map(s=>`<label><input type="radio" name="type" id="t-${s.id}" value="${s.id}">${esc(s.t)}</label>`).join('');
   const lire=()=>({type:document.querySelector('[name=type]:checked')?.value||'',ou:$('ou').value,quoi:$('quoi').value});
   const garde=()=>{try{localStorage.setItem('voreppe-signal',JSON.stringify(lire()))}catch{}};
   try{const b=JSON.parse(localStorage.getItem('voreppe-signal')||'{}');$('ou').value=b.ou||'';$('quoi').value=b.quoi||'';if(b.type&&$('t-'+b.type))$('t-'+b.type).checked=true}catch{}
+  $('mon-ad').onclick=()=>{$('ou').value=moi().ad;garde();$('ou').focus()};
   $('sig').oninput=garde;let vu='';
   $('photo').onchange=()=>{if(vu)URL.revokeObjectURL(vu);const f=$('photo').files[0];vu=f?URL.createObjectURL(f):'';$('apercu').hidden=!f;if(f)$('apercu').src=vu};
   $('sig').onsubmit=e=>{e.preventDefault();const r=lire(),s=S.find(x=>x.id===r.type),man=!s?'Choisissez le type de problème.':!r.ou.trim()?'Indiquez le lieu.':!r.quoi.trim()?'Décrivez le problème en quelques mots.':'';
     $('err').textContent=man;if(man){(!s?$('t-'+S[0].id):!r.ou.trim()?$('ou'):$('quoi')).focus();$('pret').hidden=true;return}
     const txt=`Signalement : ${s.t}\nLieu : ${r.ou.trim()}\n\n${r.quoi.trim()}`,ph=$('photo').files.length;
-    $('pret').innerHTML=`<h2>Votre message est prêt</h2><p>${s.tel?`Le plus direct est d’appeler le <a href="${tel(s.tel)}">${esc(s.tel)}</a>. ${esc(s.q)}.`:`Dans le formulaire de la ville, choisissez « ${esc(s.q)} »${ph?' et joignez votre photo':''}.`}</p><pre>${esc(txt)}</pre><div class="acts"><button type="button" class="btn plein" id="copie">Copier le message</button>${s.tel&&s.id!=='securite'?'':`<a class="btn" href="${CONTACT}" ${ext}>Ouvrir le formulaire de la ville</a>`}<button type="button" class="btn" id="neuf">Effacer</button></div><p id="dit" role="status"></p>`;
+    $('pret').innerHTML=`<h2>Votre message est prêt</h2><p>${s.tel?`Le plus direct est d’appeler le <a href="${tel(s.tel)}">${esc(s.tel)}</a>. ${esc(s.q)}.`:`Dans le formulaire de la ville, choisissez « ${esc(s.q)} »${ph?' et joignez votre photo':''}.`}</p><pre>${esc(txt)}</pre><div class="acts"><button type="button" class="btn plein" id="copie">Copier le message</button>${s.tel&&s.id!=='securite'?'':`<a class="btn" href="${CONTACT}" ${ext}>Ouvrir le formulaire de la ville</a>`}<button type="button" class="btn" id="range">Garder dans mon compte</button><button type="button" class="btn" id="neuf">Effacer</button></div><p id="dit" role="status"></p>`;
     $('pret').hidden=false;$('pret').focus();$('pret').scrollIntoView({block:'start'});
     $('copie').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('dit').textContent='Message copié. Il vous reste à l’envoyer.'}catch{$('dit').textContent='Copie impossible ici. Sélectionnez le texte à la main.'}};
+    $('range').onclick=()=>{const m=moi();m.sig.unshift({t:s.t+', '+r.ou.trim(),d:paris().iso,x:txt});const ok=garder(m);$('range').disabled=ok;$('dit').textContent=ok?'Gardé dans votre compte, sans la photo. Il vous reste à l’envoyer.':PLEIN};
     $('neuf').onclick=()=>{$('sig').reset();$('photo').onchange();$('pret').hidden=true;garde();$('t-'+S[0].id).focus()}}}
 
 fetch('contenu.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(demarre).catch(e=>{console.error(e);$('etat').textContent='Infos indisponibles. Rechargez la page.';va()});
