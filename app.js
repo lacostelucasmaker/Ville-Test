@@ -243,6 +243,7 @@ function meteo(){const A=alertes(),p=MT.p,h=p?.hourly,vu=`Relevé ${quand(MT.v?.
   // Bouton de l'accueil : température seulement si la prévision a moins de 3 heures
   const c=p?.current,now=Date.now()-MT.pl<3*H&&c,x=now&&ciel(c.weather_code,c.is_day);
   $('meteo').innerHTML=(x?`<span class="t-${x.k}">${ico(x.i)}</span><b>${deg(c.temperature_2m)}</b>${x.t}`:ico(TEMPS.voile)+'Météo')+(A[0]?`<i class="pt-v n${A[0].niveau}"></i><span class="inv">, vigilance ${NIV[A[0].niveau]}</span>`:'');
+  paysage(now);
   // Fenêtre
   let o='<h3>Vigilance officielle, Isère</h3>';
   if(!MT.v)o+='<p>La vigilance n’a pas pu être lue. Consultez le site officiel.</p>';
@@ -262,6 +263,27 @@ function meteo(){const A=alertes(),p=MT.p,h=p?.hourly,vu=`Relevé ${quand(MT.v?.
     if(S.length)o+=`<h3>Jours suivants</h3><ul class="jours-m">${S.map(i=>{const z=ciel(D0.weather_code[i]);return`<li><b>${D0.time[i]===jour(iso,1)?'Demain':fmt(D0.time[i],{weekday:'long',day:'numeric'})}</b><span class="t-${z.k}">${ico(z.i)}</span><span>${z.t}<small>${detail(i)}</small></span><strong>${deg(D0.temperature_2m_min[i])} / ${deg(D0.temperature_2m_max[i])}</strong></li>`}).join('')}</ul>`;
     o+=`<p class="pt">Prévisions ${window.claude?'copiées':'reçues'} ${esc(quand(MT.pl))}.</p>`}
   const F=$('m-corps');if(F.dataset.t!==o){const g=F.querySelector('.heures')?.scrollLeft||0;F.dataset.t=o;F.innerHTML=o;const l=F.querySelector('.heures');if(l)l.scrollLeft=g}}
+// Paysage selon le temps qu'il fait à Voreppe (prévision, pas la vigilance de l'Isère). Sans relevé de moins de 3 heures, il reste neutre.
+// Aperçu : dans la fenêtre météo, ou ?apercu=soleil, nuages, couvert, brouillard, pluie, neige, orage ou vent à la fin de l'adresse.
+const APERCUS={soleil:['Ciel clair',0],nuages:['Nuages',2],couvert:['Couvert',3],brouillard:['Brouillard',45],pluie:['Pluie',63],neige:['Neige',73],orage:['Orage',95],vent:['Vent',1,70]};
+let essai=new URLSearchParams(location.search).get('apercu');if(!Object.hasOwn(APERCUS,essai))essai=null;
+{const svg=document.querySelector('.hero>svg'),seme=(n,g,f)=>{const r=()=>(g=g*16807%2147483647)/2147483647;return Array.from({length:n},()=>{const x=r()*1400-100|0,y=r()*600|0;return f(x,y-600)+f(x,y)}).join('')};
+  // Plafond bas : deux bandes de nuages au bord arrondi. Ciel voilé : trois nuages de plus, dont un devant le soleil
+  const bande=(y,L)=>`M1400-40V${y}`+L.map((w,i)=>`a${w*.56|0} ${w*.5|0} 0 0 1-${w} ${i%2?14:-14}`).join('')+'V-40z',nuage='M10 40a18 18 0 0 1 14-29 30 30 0 0 1 56-4 22 22 0 0 1 34 14 14 14 0 0 1 2 27H22a14 14 0 0 1-12-8z';
+  svg.querySelector('.n2').insertAdjacentHTML('afterend',`<g class="voiles">${[[735,92,1.05],[380,40,1.3],[960,70,1.5],[90,120,1.2],[520,178,.8]].map(([x,y,s])=>`<path transform="translate(${x} ${y}) scale(${s})" d="${nuage}"/>`).join('')}</g><g class="plafond"><path opacity=".55" d="${bande(112,[190,240,170,260,210,180,230,200])}"/><path d="${bande(62,[230,170,250,190,220,260,180,210])}"/></g>`);
+  svg.querySelector('.para').insertAdjacentHTML('beforebegin','<path class="eclair" transform="translate(95 95)" fill="#FFF3B0" d="M702 120 660 206h26l-22 66 62-88h-28l30-64z"/>');
+  // Deux copies l'une sur l'autre : la couche descend de 600 et recommence sans saut
+  const couche=(k,i,n,f)=>`<g class="chute ${k} l${i}"><path d="${seme(n,i*7919+n,f)}"/></g>`,goutte=(x,y)=>`M${x} ${y}l-3 17`,flocon=(x,y)=>`M${x} ${y}h0`;
+  svg.insertAdjacentHTML('beforeend','<g class="brumes">'+[[150,.55],[300,.75],[430,.6]].map(([y,o],i)=>`<path class="nappe b${i}" opacity="${o}" fill="url(#brume)" d="M-200 ${y}h1600v170H-200z"/>`).join('')+'</g>'+[1,2,3].map(i=>couche('goutte',i,70,goutte)+couche('flocon',i,120,flocon)).join('')+[[210,0],[330,-2.2],[270,-4.1],[400,-5.3]].map(([y,a])=>`<path class="souffle" style="--a:${a}s" d="M0 ${y}h120q26 0 26-16t-16-14q-13 1-12 13M30 ${y+16}h150"/>`).join('')+'<path class="lueur" fill="#fff" d="M0 0h1200v600H0z"/>');
+  svg.querySelector('defs').insertAdjacentHTML('beforeend','<linearGradient id="brume" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--br)" stop-opacity="0"/><stop offset=".5" stop-color="var(--br)"/><stop offset="1" stop-color="var(--br)" stop-opacity="0"/></linearGradient>');
+  ['#E8483F','#F4B942','#2F7FC1','#2FA866','#8A5BC7'].forEach((c,i)=>svg.querySelectorAll('.va .p:not(.court) .corps')[i]?.insertAdjacentHTML('beforeend',`<g class="parapluie"><path d="M5-22V-56" stroke="#33302B" stroke-width="1.6"/><path fill="${c}" d="M-13-46Q-11-58 4-59 19-58 21-46 16-49 10-46 4-49-2-46-8-49-13-46z"/></g>`));
+  $('m-temps').innerHTML=[['','Temps réel'],...Object.entries(APERCUS).map(([k,v])=>[k,v[0]])].map(([k,t])=>`<button type="button" data-k="${k}">${t}</button>`).join('')}
+function paysage(c){const e=APERCUS[essai],code=e?e[1]:c?.weather_code,k=typeof code==='number'?ciel(code).k:'',h=document.querySelector('.hero').dataset;
+  h.temps=k==='soleil'?'clair':k;h.force=[65,67,75,82,86].includes(code)?3:[51,56,61,66,71,77,80,85].includes(code)?1:2;h.vent=(e?e[2]:c?.wind_gusts_10m)>=50?1:0;
+  $('m-reel').hidden=!e;if(e){$('m-reel').innerHTML=`Aperçu : ${e[0].toLowerCase()}${ico('<path d="M6 6l12 12M18 6 6 18"/>')}`;$('m-reel').setAttribute('aria-label',`Aperçu : ${e[0].toLowerCase()}. Revenir au temps réel`)}
+  for(const b of $('m-temps').children)b.setAttribute('aria-pressed',b.dataset.k===(essai||''))}
+$('m-temps').onclick=e=>{const b=e.target.closest('button');if(!b)return;essai=b.dataset.k||null;meteo();$('m-fen').close();document.querySelector('main').scrollTop=0};
+$('m-reel').onclick=()=>{essai=null;meteo();$('meteo').focus()};
 const lit=u=>fetch(u,{cache:'no-cache',signal:AbortSignal.timeout?.(15000)}).then(r=>{if(!r.ok)throw r.status;return r.json()});
 let enCours=0;
 async function lireM(){if(Date.now()-enCours<6e4)return;enCours=Date.now();

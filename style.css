@@ -177,7 +177,7 @@ nav a[aria-current]{box-shadow:inset 0 4px var(--ic)}nav a[aria-current] .pic{ba
 
 .vigi{display:flex;align-items:center;gap:12px;width:100%;padding:11px max(16px,calc(50% - 574px));border:0;border-top:3px solid #0E2A33;text-align:left;line-height:1.3;color:#fff;background:#A83A1C}.vigi.n2{background:#FFD84D;color:#0E2A33}.vigi.n3{background:#F08A3C;color:#0E2A33}.vigi.n4{background:#B3121D}
 .vigi b,.vigi small{display:block}.vigi small{font-size:14px;font-weight:500}.vigi svg{width:28px;height:28px}
-#meteo{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:6px 14px;border:0;border-radius:10px;background:#fff;color:#0E2A33;font-size:16px;font-weight:600}#meteo>span:not(.inv){display:flex}
+#meteo{vertical-align:top;position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:6px 14px;border:0;border-radius:10px;background:#fff;color:#0E2A33;font-size:16px;font-weight:600}#meteo>span:not(.inv){display:flex}
 .pt-v{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px #0E2A33}.pt-v.n2{background:#FFD84D}.pt-v.n3{background:#F08A3C}.pt-v.n4{background:#B3121D}
 #m-fen{width:min(620px,calc(100% - 24px));max-height:calc(100% - 32px);padding:0 18px 18px;border:0;border-radius:18px;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}#m-fen::backdrop{background:#0E2A33B3}
 .m-tete{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 10px;background:var(--bg)}.m-tete h2{margin:0}#m-fen h3{margin:22px 0 8px;font-size:19px}#m-corps h3:first-child{margin-top:4px}#m-fen p{margin:0 0 10px}
@@ -193,3 +193,41 @@ nav a[aria-current]{box-shadow:inset 0 4px var(--ic)}nav a[aria-current] .pic{ba
 @keyframes feu{0%{transform:scale(.05);opacity:0}8%{opacity:1}45%{transform:scale(1);opacity:1}75%,to{transform:scale(1.12) translateY(8px);opacity:0}}
 @keyframes conf{from{transform:translate(0,-20px) rotate(0)}50%{transform:translate(18px,300px) rotate(calc(var(--r)/2))}to{transform:translate(-6px,620px) rotate(var(--r))}}
 @media(prefers-reduced-motion:reduce){#confettis{display:none}}
+
+/* La nuit : une voiture de temps en temps, un seul passant, un train plus rare */
+.nuit :is(.va:not(.veille),#village>g){display:none}
+.nuit .va.veille{animation-duration:72s}.nuit .va.veille.g{animation:gauche-n 42s linear -3s infinite}
+.nuit .veille :is(.j,.b){animation-duration:.8s}.nuit .veille .corps{animation-duration:.4s}
+.nuit .train{animation:train-n 80s linear 6s infinite backwards}.nuit .n1{animation-duration:130s}.nuit .n2{animation-duration:170s}
+@keyframes gauche-n{from{transform:translateX(1290px)}34%,to{transform:translateX(-90px)}}
+@keyframes train-n{from{transform:translateX(-220px)}20%,to{transform:translateX(1220px)}}
+/* Le paysage suit le temps, voir paysage() dans app.js */
+.hero{--br:light-dark(#F3F6F7,#6F8790)}
+.plafond,.voiles{fill:var(--nu);animation:derive 40s ease-in-out infinite alternate}.chute{fill:none;stroke-linecap:round}
+.plafond,.voiles,.brumes,.chute,.parapluie{display:none}.eclair,.lueur{opacity:0}
+.goutte{stroke:light-dark(#2F6F93,#A9CDE0);stroke-width:2;opacity:.55;animation:chute .95s linear infinite}.goutte.l2{animation-duration:.8s}.goutte.l3{animation-duration:.68s}
+.flocon{stroke:#fff;stroke-width:6;animation:chute 11s linear infinite}.flocon.l2{stroke-width:4.4;animation-duration:15s}.flocon.l3{stroke-width:7.5;animation-duration:8s}
+.hero[data-temps=voile] .voiles{display:inline}.hero[data-temps=clair] .n2{display:none}
+.hero:is([data-temps=nuage],[data-temps=brume],[data-temps=pluie],[data-temps=neige],[data-temps=orage]){
+  --c1:light-dark(#A9BCC7,#17272F);--c2:light-dark(#E3EAED,#3A525C);--nu:light-dark(#F4F7F8B3,#3F555F80);--m1:light-dark(#B4C6CE,#28434D);--m2:light-dark(#87A5B0,#21404A);--roc:light-dark(#DCDDD8,#6F868A);--e1:light-dark(#4A8CA8,#0D3440);--e2:light-dark(#A5C9D4,#1F4D59)}
+.hero:is([data-temps=nuage],[data-temps=pluie],[data-temps=neige],[data-temps=orage]) .plafond{display:inline}
+.hero:is([data-temps=nuage],[data-temps=brume],[data-temps=pluie],[data-temps=neige],[data-temps=orage]) :is(.astre,.etoiles,.n1,.n2,.para){display:none}
+.nuit .hero[data-temps=voile] .etoiles{opacity:.45}
+.hero:is([data-temps=brume],[data-temps=pluie],[data-temps=neige],[data-temps=orage]) :is(.oiseaux,.va.beau){display:none}
+body:not(.nuit) .hero:is([data-temps=brume],[data-temps=pluie],[data-temps=neige],[data-temps=orage]) .phare{opacity:.55}
+.hero:is([data-temps=pluie],[data-temps=orage]){--nu:light-dark(#D5DEE3B3,#34495280);--route:light-dark(#46545B,#1B2B31);--m3:light-dark(#5B9F5C,#15383E);--m4:light-dark(#438A4D,#102E33);--b1:light-dark(#6BAF60,#143A38);--b2:light-dark(#78BA68,#173F3C)}
+.hero:is([data-temps=pluie],[data-temps=orage]) :is(.goutte.l1,.parapluie),.hero[data-temps=pluie]:not([data-force="1"]) .l2.goutte,.hero[data-temps=pluie][data-force="3"] .l3.goutte,.hero[data-temps=orage] :is(.l2,.l3).goutte{display:inline}
+.hero[data-temps=orage]{--c1:light-dark(#9BA9B6,#141E28);--nu:light-dark(#BAC5CEB3,#2F3F4B99)}
+.hero[data-temps=orage] .eclair{animation:eclair 11s linear -2s infinite}.hero[data-temps=orage] .lueur{animation:lueur-o 11s linear -2s infinite}
+.hero[data-temps=neige]{--roc:light-dark(#fff,#C3D2D6);--m1:light-dark(#D3E0E6,#3C5964);--m2:light-dark(#B2C8D1,#3A5A65);--m3:light-dark(#DCE8EA,#48656E);--m4:light-dark(#CBDDE0,#3D5A63);--b1:light-dark(#E9F1F2,#4C6972);--b2:light-dark(#F2F7F7,#56737B);--b3:light-dark(#E0EAEC,#43606A);--tuile:light-dark(#F7FAFA,#A9BBC1);--f1:light-dark(#A9CBB0,#4A6B69);--f2:light-dark(#EDF4F3,#7F9A9E);--voie:light-dark(#D9DEDC,#5E7880)}
+.hero[data-temps=neige] .flocon.l1,.hero[data-temps=neige]:not([data-force="1"]) .flocon.l2,.hero[data-temps=neige][data-force="3"] .flocon.l3{display:inline}
+.hero[data-temps=brume] .brumes{display:inline}.nappe{animation:derive 26s ease-in-out infinite alternate}.nappe.b1{animation-duration:34s;animation-direction:alternate-reverse}
+.hero[data-vent="1"] .feuil{animation-name:rafale;animation-duration:.9s}.hero[data-vent="1"] .n1{animation-duration:24s}.hero[data-vent="1"] .n2{animation-duration:32s}.hero[data-vent="1"] .plafond{animation-duration:14s}.hero[data-vent="1"] :is(.para,.oiseaux){display:none}
+.souffle{display:none;fill:none;stroke:light-dark(#fff,#B0C6CA);stroke-width:3.5;stroke-linecap:round;opacity:.75;transform:translateX(560px);animation:souffle 6s linear var(--a) infinite}.hero[data-vent="1"] .souffle{display:inline}
+@keyframes souffle{from{transform:translateX(-220px)}to{transform:translateX(1240px)}}
+@keyframes chute{to{transform:translateY(600px)}}
+@keyframes derive{from{transform:translateX(-45px)}to{transform:translateX(45px)}}
+@keyframes rafale{from{transform:skewX(-2deg)}to{transform:skewX(-9deg)}}
+@keyframes eclair{0%,40%{opacity:0}41%{opacity:1}45%,to{opacity:0}}
+@keyframes lueur-o{0%,40%{opacity:0}42%{opacity:.22}49%,to{opacity:0}}
+#m-reel{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:8px 0 0 8px;padding:6px 12px;border:0;border-radius:10px;background:#FFD23F;color:#0E2A33;font-size:16px;font-weight:600;vertical-align:top}#m-reel svg{width:20px;height:20px}
