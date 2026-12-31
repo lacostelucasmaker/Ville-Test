@@ -60,7 +60,7 @@ def lire(ch):
             if COPIES: COPIES.mkdir(exist_ok=True); f.write_text(t, 'utf-8')
             return t
         except urllib.error.HTTPError as e:
-            if e.code in (404, 410): return ''
+            if e.code in (403, 404, 410): return ''
         except (OSError, EOFError, http.client.HTTPException): pass
         time.sleep(PAUSE * (essai + 1))
     alertes.append(f'Page illisible : {ch}'); ratees.add(ch); return ''
@@ -344,6 +344,7 @@ def main():
     if o.veille and o.veille.exists(): av = max(ref, json.loads(o.veille.read_text('utf-8')), key=lambda d: d['releve'])
     # Le second passage du matin ne redemande rien au site si le premier a réussi
     if os.environ.get('GITHUB_EVENT_NAME') == 'schedule' and av['releve'] == AUJ.isoformat(): print('Déjà à jour ce matin'); return
+    if not lire('/'): sys.exit('Site injoignable, rien n’est modifié')
     parcours()
     if '/' not in pages or '/agenda' not in pages: sys.exit('Site injoignable, rien n’est modifié')
     ign = set(R['ignorer'])
