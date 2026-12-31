@@ -394,6 +394,14 @@ fetch('contenu.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(demarre).
 if(!window.claude&&'serviceWorker' in navigator){
   document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:'manifest.webmanifest'}),Object.assign(document.createElement('link'),{rel:'apple-touch-icon',href:'icons/icone-180.png'}));
   navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Hors connexion indisponible',e));
+  // Android garde l'appli ouverte en arrière-plan : à chaque retour, on regarde si une version plus récente est en ligne et on recharge.
+  // Pas de rechargement pendant une saisie ni quand une photo est jointe : il attend le prochain changement d'écran ou retour.
+  const version=()=>fetch('sw.js',{method:'HEAD',cache:'no-store'}).then(r=>r.ok?r.headers.get('etag')||r.headers.get('last-modified'):null).catch(()=>null);
+  let nouvelle=false;const charge=version();
+  const occupe=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||$('photo').files.length>0||['signaler','compte','commerces','commercant'].some(v=>$('v-'+v)&&!$('v-'+v).hidden);
+  const recharge=()=>{if(nouvelle&&!occupe())location.reload()};
+  document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;const v=await version();if(v&&v!==await charge)nouvelle=true;recharge()});
+  addEventListener('hashchange',()=>setTimeout(recharge));
   const seul=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iPhone|iPad/.test(navigator.userAgent),b=$('install');
   if(ios&&!seul){b.innerHTML='<h2>Installer l’appli</h2><p>Dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».</p>';b.hidden=false}
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();b.innerHTML='<h2>Installer l’appli</h2><p>Elle s’ouvre comme une application, même sans réseau.</p><button type="button" class="btn plein">Installer</button>';b.hidden=false;b.querySelector('button').onclick=async()=>{e.prompt();await e.userChoice;b.hidden=true}});
