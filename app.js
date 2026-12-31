@@ -1,0 +1,186 @@
+{
+const $=i=>document.getElementById(i),VILLE='https://www.voreppe.fr',CONTACT=VILLE+'/nous-contacter';
+const CARTE='https://claude.ai/artifact/8JVaSx62yjMNAZWNJaSYCr';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const sans=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const ico=p=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const ext='target="_blank" rel="noopener"',tel=t=>'tel:'+t.replace(/[\s.]/g,'');
+const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const I={accueil:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',agenda:'<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>',carte:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',services:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',signaler:'<path d="M12 4 2.500 20h19zM12 10v4M12 17v.1"/>',tel:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',film:'<path d="M3 5h18v14H3zM8 5v14M16 5v14M3 12h18"/>',bac:'<path d="M5 7h14l-1.500 13h-11zM3 7h18M9 7V4h6v3"/>',lieu:'<path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',gens:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>',alerte:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>'};
+const VUES={accueil:'Accueil',agenda:'Agenda',carte:'Carte',services:'Infos',signaler:'Signaler'};
+// Un raccourci peut viser une partie précise d'une vue
+const DANS={numeros:'services',cine:'agenda'};
+$('nav').innerHTML=Object.entries(VUES).map(([k,n])=>`<a href="#${k}">${ico(I[k])}${n}</a>`).join('');
+$('rapides').innerHTML=[['signaler','signaler','Signaler un problème'],['numeros','tel','Numéros utiles'],['r-demarches','services','Démarches'],['p-dechets','bac','Déchets et tri'],['cine','film','Séances de cinéma'],['r-lieux','lieu','Lieux et équipements'],['associations','gens','Associations'],['p-recevoir-les-alertes','alerte','Recevoir les alertes']]
+  .map(([h,i,t])=>`<a href="#${h}">${ico(I[i])}${t}</a>`).join('');
+
+// Paysage animé : un bouton l'arrête, le choix est retenu. Rien ne bouge si l'appareil demande moins d'animations.
+let fige=false;try{fige=localStorage.getItem('voreppe-fige')==='1'}catch{}
+const majP=()=>{document.body.classList.toggle('fige',fige);$('pause').setAttribute('aria-pressed',fige);$('pause').innerHTML=ico(fige?'<path d="M8 5l11 7-11 7z"/>':'<path d="M8 5v14M16 5v14"/>')};majP();
+$('pause').onclick=()=>{fige=!fige;majP();try{localStorage.setItem('voreppe-fige',fige?1:0)}catch{}};
+
+// Hors écran, le paysage s'arrête pour économiser la batterie
+const vue=new IntersectionObserver(([e])=>document.body.classList.toggle('cache',!e.isIntersecting));vue.observe(document.querySelector('.hero'));
+// Jour ou nuit selon le soleil à Voreppe. Un bouton permet de changer, jusqu'au lendemain.
+function soleil(d=new Date()){const R=Math.PI/180,n=Math.floor((d-Date.UTC(d.getUTCFullYear(),0,0))/864e5),b=R*(360/365)*(n-81),
+  eq=9.87*Math.sin(2*b)-7.53*Math.cos(b)-1.5*Math.sin(b),dec=R*23.45*Math.sin(b),lat=R*45.2975,
+  H=Math.acos((Math.sin(-.833*R)-Math.sin(lat)*Math.sin(dec))/(Math.cos(lat)*Math.cos(dec)))/R*4,midi=720-4*5.6378-eq,m=d.getUTCHours()*60+d.getUTCMinutes();
+  return m>=midi-H&&m<midi+H}
+const cejour=()=>new Date().toDateString();let ton='';try{const [t,j]=(localStorage.getItem('voreppe-ton')||'').split('|');if(j===cejour())ton=t}catch{}
+function majT(){const jour=ton?ton==='jour':soleil();document.body.style.colorScheme=jour?'light':'dark';document.body.classList.toggle('nuit',!jour);
+  const t=jour?'Nuit':'Jour';if($('ton').dataset.t!==t){$('ton').dataset.t=t;$('ton').innerHTML=ico(jour?'<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300 7 7M17 17l1.700 1.700M18.700 5.300 17 7M7 17l-1.700 1.700"/>')+t;$('ton').setAttribute('aria-label',jour?'Nuit : passer en affichage de nuit':'Jour : passer en affichage de jour')}}
+majT();setInterval(majT,60000);
+$('ton').onclick=()=>{ton=document.body.classList.contains('nuit')?'jour':'nuit';majT();try{localStorage.setItem('voreppe-ton',ton+'|'+cejour())}catch{}};
+
+// Heure et date de Paris, jours fériés compris
+const paris=(d=new Date())=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));return{iso:`${p.year}-${p.month}-${p.day}`,m:+p.hour*60+ +p.minute}};
+const jour=(iso,k=0)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+k);return d.toISOString().slice(0,10)};
+const sem=iso=>(new Date(iso+'T12:00:00Z').getUTCDay()+6)%7;
+const fmt=(iso,o)=>new Date(iso+'T12:00:00Z').toLocaleDateString('fr-FR',{timeZone:'UTC',...o});
+function ferie(iso){const y=+iso.slice(0,4),a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c/4|0)-h-c%4)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114,
+  pq=`${y}-${String(n/31|0).padStart(2,0)}-${String(n%31+1).padStart(2,0)}`;
+  return['01-01','05-01','05-08','07-14','08-15','11-01','11-11','12-25'].includes(iso.slice(5))||[1,39,50].some(k=>jour(pq,k)===iso)}
+const mn=t=>{const [h,m]=t.split(':');return h*60+ +m},hh=t=>t.replace(':','h').replace('h00','h');
+function etat(H,d){const {iso,m}=paris(d),pl=x=>ferie(x)?[]:H[sem(x)].map(s=>s.split('-'));
+  for(const [a,b] of pl(iso)){if(m>=mn(a)&&m<mn(b))return[true,`Mairie ouverte jusqu’à ${hh(b)}`];if(m<mn(a))return[false,`Mairie fermée, ouvre à ${hh(a)}`]}
+  for(let k=1;k<9;k++){const x=jour(iso,k),p=pl(x);if(p.length)return[false,`Mairie fermée, rouvre ${k===1?'demain':fmt(x,{weekday:'long'})} à ${hh(p[0][0])}`]}
+  return[false,'Mairie fermée']}
+
+// Contenu repris du site : on ne garde que des balises simples, et les numéros de téléphone deviennent des liens
+const BAL=new Set('P UL OL LI H3 H4 STRONG EM SUP BR A TABLE TR TD TH'.split(' '));
+const TEL=/(?<![\d ])0\d(?:[ .]?\d\d){4}(?![\d])|\b0 8\d\d \d{3} \d{3}\b/g;
+function net(h){const f=document.createDocumentFragment();
+  const go=(de,vers,lien)=>{for(const n of de.childNodes){
+    if(n.nodeType===3){let i=0;const t=n.data;if(!lien)for(const m of t.matchAll(TEL)){vers.append(t.slice(i,m.index));const a=document.createElement('a');a.href=tel(m[0].replace(/\./g,''));a.textContent=m[0];vers.append(a);i=m.index+m[0].length}vers.append(t.slice(i));continue}
+    if(n.nodeType!==1)continue;
+    if(!BAL.has(n.tagName)){go(n,vers,lien);continue}
+    const e=document.createElement(n.tagName);
+    if(n.tagName==='A'){const u=n.getAttribute('href')||'';if(!/^(https?:|mailto:|tel:|#p-)/.test(u)){go(n,vers,lien);continue}e.setAttribute('href',u);if(/^http/.test(u)){e.target='_blank';e.rel='noopener'}}
+    go(n,e,lien||n.tagName==='A');
+    if(n.tagName==='A'&&/\.pdf($|\?)/i.test(n.getAttribute('href'))&&!/pdf/i.test(e.textContent))e.append(' (PDF)');
+    vers.append(e)}};
+  go(new DOMParser().parseFromString(h,'text/html').body,f);return f}
+const brut=h=>new DOMParser().parseFromString(h.replace(/<\/(p|li|h3|h4|td)>|<br>/g,' $&'),'text/html').body.textContent.replace(/\s+/g,' ').trim();
+
+// Navigation
+let D=null,carteLue=false,index=[],ouvrir=null;const PAR={};
+async function carte(){if(carteLue)return;carteLue=true;
+  try{const embed=await window.claude?.use?.('embed');
+    if(embed?.render)await embed.render($('carte'),{server:'Artifacts',tool:'render_artifact',input:{slug:CARTE},editable:false})}catch(e){console.warn('Carte non intégrée',e)}}
+// Position de lecture gardée quand on revient en arrière
+const lu={};let ici=location.hash;
+function va(){lu[ici]=$('contenu').scrollTop;const avant=ici;ici=location.hash;
+  const h=ici.slice(1),sous=/^(p|r)-|^associations$/.test(h)&&D,v=sous?'page':DANS[h]||(VUES[h]?h:'accueil');
+  const p=PAR[h],onglet=v!=='page'?v:['agenda','films'].includes(p?.k)?'agenda':'services';
+  for(const k of [...Object.keys(VUES),'page'])$('v-'+k).hidden=k!==v;
+  for(const a of $('nav').children){const on=a.hash==='#'+onglet;on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
+  if(v==='carte')carte();
+  if(v==='page')page(h,avant);
+  document.title=(v==='page'?$('page').querySelector('h1')?.textContent||'Page':VUES[v])+' | Appli Voreppe, prototype';
+  if(DANS[h])$(h).scrollIntoView();else if(ouvrir!==null&&$('s'+ouvrir)){$('s'+ouvrir).open=true;$('s'+ouvrir).scrollIntoView()}else $('contenu').scrollTop=retour?lu[ici]||0:0;
+  ouvrir=null;retour=false}
+let retour=false;addEventListener('popstate',()=>{retour=!clic;clic=false});let clic=false;
+addEventListener('click',e=>{if(e.target.closest?.('a[href^="#"]')){clic=true;const s=e.target.closest('[data-s]');ouvrir=s?+s.dataset.s:null;setTimeout(()=>clic=false,300)}},true);
+$('retour').onclick=e=>{if(pile>0){e.preventDefault();clic=false;history.back()}};let pile=0;
+addEventListener('hashchange',()=>{pile+=retour?-1:1;va();if(!retour&&!DANS[location.hash.slice(1)])$('contenu').focus({preventScroll:true})});
+
+const rang=(h,t,s,x='')=>`<li><a href="#${h}"${x}><span>${esc(t)}${s?`<small>${esc(s)}</small>`:''}</span></a></li>`;
+const long=d=>fmt(d,{day:'numeric',month:'long',year:'numeric'}),jl=d=>fmt(d,{weekday:'long',day:'numeric',month:'long'});
+function dates(L){return L.map(e=>`<li><a href="#${e.id}"><time datetime="${esc(e.d)}">${fmt(e.d,{weekday:'short'})}<strong>${+e.d.slice(8)}</strong>${fmt(e.d,{month:'short'})}</time><div><b>${esc(e.t)}</b><span>${e.f?`Jusqu’au ${fmt(e.f,{day:'numeric',month:'long'})}, `:''}${esc([e.h,e.l].filter(Boolean).join(', '))}</span></div></a></li>`).join('')}
+const avenir=()=>{const {iso,m}=paris(),L=[];for(const f of D.films)for(const [d,h,v] of f.seances)if(d>iso||d===iso&&mn(h.replace('h',':'))>=m)L.push({d,h,v,f});return L.sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h))};
+const seances=(L,jour)=>L.map(s=>`<li><a href="#${s.f.id}"><time>${esc(hh(s.h.replace('h',':')))}</time><span>${esc(jour===2?jl(s.d):s.f.t)}<small>${jour===1?jl(s.d)+(s.v?', ':''):''}${esc(s.v)}</small></span></a></li>`).join('');
+
+// Une page du site, un thème ou l'annuaire
+function page(h){const P=$('page');
+  if(h==='associations')return assos(P);
+  if(h.startsWith('r-')){const r=h.slice(2),L=D.pages.filter(p=>p.r===r).sort((a,b)=>(b.u==='/vos-demarches')-(a.u==='/vos-demarches'));if(!L.length)return perdu(P);
+    P.innerHTML=`<h1>${esc(D.rubriques[r])}</h1><ul class="liste">${L.map(p=>p.u==='/vos-demarches'?p.s.map((s,i)=>s.t?rang(p.id,s.t,'',` data-s="${i}"`):'').join(''):rang(p.id,p.t,p.ad||p.s.filter(s=>s.t).map(s=>s.t).slice(0,3).join(', '))).join('')}</ul>`;return}
+  const p=PAR[h];if(!p)return perdu(P);
+  const itin=p.geo?`https://www.openstreetmap.org/directions?to=${p.geo[0]}%2C${p.geo[1]}`:'';
+  P.innerHTML=`<h1>${esc(p.t)}</h1>`
+   +(p.k==='actus'&&p.d?`<p class="pt">Publié le ${long(p.d)}</p>`:'')
+   +(p.k==='agenda'?`<div class="infos"><p>${esc(jl(p.d))}${p.f?' au '+esc(jl(p.f)):''}${p.h?', '+esc(p.h):''}</p>${p.l||p.ad?`<p>${esc([p.l,p.ad].filter(Boolean).join(', '))}</p>`:''}</div>`:'')
+   +(p.k!=='agenda'&&(p.ad||p.tel||itin)?`<div class="infos">${p.ad?`<p>${esc(p.ad)}</p>`:''}<div class="acts">${p.tel?`<a class="btn" href="${esc(tel(p.tel))}">Appeler le ${esc(p.tel)}</a>`:''}${itin?`<a class="btn" href="${itin}" ${ext}>Itinéraire</a>`:''}</div></div>`:'')
+   +p.s.map((s,i)=>s.t?`<details id="s${i}"><summary><span>${esc(s.t)}</span></summary><div class="texte" data-i="${i}"></div></details>`:`<div class="texte" data-i="${i}"></div>`).join('')
+   +(p.seances?`<h2>Séances</h2><ul class="seances">${seances(avenir().filter(x=>x.f===p),2)||'<li><p>Plus de séance annoncée.</p></li>'}</ul>`:'')
+   +`<div class="acts" style="margin-top:22px">${p.form?`<a class="btn plein" href="${esc(VILLE+p.u)}" ${ext}>Remplir le formulaire sur voreppe.fr</a>`:''}<a class="btn" href="${esc(VILLE+p.u)}" ${ext}>Voir la page d’origine</a></div><p class="pt">Source : voreppe.fr, page lue le ${long(D.releve)}.</p>`;
+  for(const e of P.querySelectorAll('[data-i]'))e.append(net(p.s[e.dataset.i].h))}
+const perdu=P=>{P.innerHTML='<h1>Page introuvable</h1><p>Elle a peut-être été retirée du site de la ville.</p><a class="btn" href="#services">Voir toutes les infos</a>'};
+function assos(P){const C=[...new Set(D.assos.map(a=>a.c))].sort((a,b)=>a.localeCompare(b,'fr'));let c='';
+  P.innerHTML=`<h1>Associations</h1><input class="filtre" id="qa" type="search" placeholder="Judo, chorale, jardin…" aria-label="Chercher une association" autocomplete="off"><div class="puces" id="ca" role="group" aria-label="Filtrer par catégorie"></div><p class="pt" id="na" role="status"></p><div id="la"></div>`;
+  const maj=()=>{const m=mots($('qa').value),L=D.assos.filter(a=>(!c||a.c===c)&&m.every(w=>sans([a.t,a.p,a.c].join(' ')).includes(w)));
+    $('ca').innerHTML=['',...C].map(x=>`<button type="button" data-c="${esc(x)}" aria-pressed="${x===c}">${esc(x||'Toutes')}</button>`).join('');
+    $('na').textContent=L.length?`${L.length} association${L.length>1?'s':''}. Le contact est sur la fiche de la ville.`:'Aucune association trouvée.';
+    $('la').innerHTML=L.map(a=>`<div class="asso"><b>${esc(a.t)}</b><small>${esc(a.c)}</small>${a.p?`<p>${esc(a.p)}</p>`:''}<a href="${esc(a.u)}" ${ext}>Fiche et contact</a>${/^https?:/.test(a.w)?`<a href="${esc(a.w)}" ${ext}>Site de l’association</a>`:''}</div>`).join('')};
+  $('ca').onclick=e=>{const b=e.target.closest('button');if(b){c=b.dataset.c;maj();[...$('ca').children].find(x=>x.dataset.c===c).focus()}};$('qa').oninput=maj;if(voulu){$('qa').value=voulu;voulu=''}maj()}
+let voulu='';
+
+// Recherche dans toute l'appli : le titre compte plus que le texte
+const VIDE=new Set('le la les un une des du de et a au aux en pour par sur mon ma mes son sa l d'.split(' '));
+const mots=q=>{const L=sans(q).split(/[^a-z0-9]+/).filter(Boolean),u=L.filter(w=>!VIDE.has(w));return(u.length?u:L).map(w=>w.length>4?w.replace(/s$/,''):w)};
+function indexe(){const aj=(t,s,h,x,i)=>index.push({t,s,h,i,a:' '+sans(t),b:' '+sans(x)});
+  for(const p of D.pages)p.s.forEach((s,i)=>aj(s.t||p.t,s.t?p.t:D.rubriques[p.r],p.id,(p.k2||'')+' '+(s.t?p.t+' ':'')+(p.ad||'')+' '+brut(s.h),s.t?i:null)),p.s.length||aj(p.t,D.rubriques[p.r],p.id,p.ad||'',null);
+  const auj=paris().iso;
+  for(const a of D.actus)aj(a.t,'Actualité'+(a.d?', '+long(a.d):''),a.id,a.s.map(s=>brut(s.h)).join(' '),null);
+  for(const e of D.agenda)if((e.f||e.d)>=auj)aj(e.t,'Agenda, '+jl(e.d),e.id,e.s.map(s=>brut(s.h)).join(' ')+' '+(e.l||''),null);
+  for(const f of D.films)if(f.seances.some(s=>s[0]>=auj))aj(f.t,'Cinéma Le Cap',f.id,'film '+f.s.map(s=>brut(s.h)).join(' '),null);
+  for(const a of D.assos)index.push({t:a.t,s:'Association, '+a.c,h:'associations',as:a.t,a:' '+sans(a.t),b:' association '+sans(a.p+' '+a.c)})}
+function cherche(){const m=mots($('q').value),on=m.length>0;$('res').hidden=!on;$('tout').hidden=on;if(!on){$('rien').textContent='';return}
+  const N=D.numeros.filter(n=>m.every(w=>(' '+sans(n.n+' '+(n.i||''))).includes(' '+w)));
+  const L=index.map(x=>{let n=0;for(const w of m){const k=x.a.includes(' '+w)?12:x.a.includes(w)?6:x.b.includes(' '+w)?2:x.b.includes(w)&&w.length>3?1:0;if(!k)return null;n+=k}return{x,n}}).filter(Boolean).sort((a,b)=>b.n-a.n);
+  $('res').innerHTML=N.map(n=>`<li><a href="${esc(tel(n.t))}"><span>${esc(n.n)}<small>Appeler le ${esc(n.t)}</small></span></a></li>`).join('')+L.slice(0,40).map(({x})=>rang(x.h,x.t,x.s,(x.i!=null?` data-s="${x.i}"`:'')+(x.as?` data-as="${esc(x.as)}"`:''))).join('');
+  const t=N.length+L.length;$('rien').textContent=t?`${t} résultat${t>1?'s':''}${L.length>40?', les 40 premiers sont affichés':''}`:'Rien trouvé. Essayez un autre mot, ou appelez la mairie au 04 76 50 47 47.'}
+$('res').addEventListener('click',e=>{voulu=e.target.closest('[data-as]')?.dataset.as||''});
+
+function demarre(d){D=d;const auj=paris().iso;
+  for(const k of ['pages','actus','agenda','films'])for(const p of D[k])PAR[p.id]=Object.assign(p,{k2:p.k,k});
+  $('releve').textContent=long(D.releve);
+  if(D.mairie){const majE=()=>{const [o,t]=etat(D.mairie);if($('etat').textContent!==t)$('etat').textContent=t;$('etat').classList.toggle('ok',o)};majE();setInterval(majE,30000)}else $('etat').hidden=$('bm').hidden=true;
+  $('actus').innerHTML=D.actus.map(a=>rang(a.id,a.t,[a.x,a.d&&long(a.d)].filter(Boolean).join('. '))).join('');
+  // Agenda et cinéma
+  const A=D.agenda.filter(e=>(e.f||e.d)>=auj),vide=`<li><p>Aucun rendez-vous à venir dans ce relevé. <a href="${VILLE}/agenda" ${ext}>Voir l’agenda sur voreppe.fr</a></p></li>`;
+  $('proch').innerHTML=dates(A.slice(0,4))||vide;
+  let cat='';const cats=['',...new Set(A.map(e=>e.c||'Autres'))];
+  const majA=()=>{$('cats').innerHTML=cats.map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${c===cat}">${esc(c||'Tout')}</button>`).join('');$('agenda').innerHTML=dates(A.filter(e=>!cat||(e.c||'Autres')===cat))||vide};majA();
+  $('cats').onclick=e=>{const b=e.target.closest('button');if(b){cat=b.dataset.c;majA();[...$('cats').children][cats.indexOf(cat)].focus()}};
+  const S=avenir(),J=[...new Set(S.map(s=>s.d))].slice(0,10);let jr=J[0];const rienC='<li><p>Aucune séance à venir dans ce relevé.</p></li>';
+  $('cine0').innerHTML=seances(S.slice(0,3),1)||rienC;
+  const majC=()=>{$('jours').innerHTML=J.map(j=>`<button type="button" data-j="${j}" aria-pressed="${j===jr}">${j===auj?'Aujourd’hui':fmt(j,{weekday:'short',day:'numeric',month:'short'})}</button>`).join('');$('seances').innerHTML=seances(S.filter(s=>s.d===jr))||rienC};majC();
+  $('jours').onclick=e=>{const b=e.target.closest('button');if(b){jr=b.dataset.j;majC();[...$('jours').children][J.indexOf(jr)].focus()}};
+  // Infos
+  const nb=r=>D.pages.filter(p=>p.r===r);
+  $('themes').innerHTML=Object.entries(D.rubriques).filter(([r])=>nb(r).length).map(([r,t])=>rang('r-'+r,t,nb(r).slice(0,3).map(p=>p.t).join(', '))).join('')+rang('associations','Associations',`${D.assos.length} associations, par catégorie`);
+  $('urg').innerHTML=D.numeros.filter(x=>x.g).map(x=>`<a href="${esc(tel(x.t))}"><strong>${esc(x.t)}</strong>${esc(x.n)}</a>`).join('');
+  $('tels').innerHTML=D.numeros.filter(x=>!x.g).map(x=>`<li><a href="${esc(tel(x.t))}"><span>${esc(x.n)}${x.i?`<small>${esc(x.i)}</small>`:''}</span><strong>${esc(x.t)}</strong></a></li>`).join('');
+  indexe();$('q').oninput=cherche;
+  $('ch-accueil').onsubmit=e=>{e.preventDefault();$('q').value=$('q0').value;cherche();clic=true;location.hash='services'};
+  if(D.mairie)$('hor').innerHTML=D.mairie.map((p,i)=>`<div${i===sem(auj)?' class="auj"':''}><dt>${JOURS[i]}</dt><dd>${i===sem(auj)&&ferie(auj)?'Fermée, jour férié':p.map(s=>s.split('-').map(hh).join(' à ')).join(', ')||'Fermée'}</dd></div>`).join('');
+  signal(D.signal);va()}
+
+// Signalement : l'appli rédige, la personne envoie
+function signal(S){
+  $('types').innerHTML=S.map(s=>`<label><input type="radio" name="type" id="t-${s.id}" value="${s.id}">${esc(s.t)}</label>`).join('');
+  const lire=()=>({type:document.querySelector('[name=type]:checked')?.value||'',ou:$('ou').value,quoi:$('quoi').value});
+  const garde=()=>{try{localStorage.setItem('voreppe-signal',JSON.stringify(lire()))}catch{}};
+  try{const b=JSON.parse(localStorage.getItem('voreppe-signal')||'{}');$('ou').value=b.ou||'';$('quoi').value=b.quoi||'';if(b.type&&$('t-'+b.type))$('t-'+b.type).checked=true}catch{}
+  $('sig').oninput=garde;let vu='';
+  $('photo').onchange=()=>{if(vu)URL.revokeObjectURL(vu);const f=$('photo').files[0];vu=f?URL.createObjectURL(f):'';$('apercu').hidden=!f;if(f)$('apercu').src=vu};
+  $('sig').onsubmit=e=>{e.preventDefault();const r=lire(),s=S.find(x=>x.id===r.type),man=!s?'Choisissez le type de problème.':!r.ou.trim()?'Indiquez le lieu.':!r.quoi.trim()?'Décrivez le problème en quelques mots.':'';
+    $('err').textContent=man;if(man){(!s?$('t-'+S[0].id):!r.ou.trim()?$('ou'):$('quoi')).focus();$('pret').hidden=true;return}
+    const txt=`Signalement : ${s.t}\nLieu : ${r.ou.trim()}\n\n${r.quoi.trim()}`,ph=$('photo').files.length;
+    $('pret').innerHTML=`<h2>Votre message est prêt</h2><p>${s.tel?`Le plus direct est d’appeler le <a href="${tel(s.tel)}">${esc(s.tel)}</a>. ${esc(s.q)}.`:`Dans le formulaire de la ville, choisissez « ${esc(s.q)} »${ph?' et joignez votre photo':''}.`}</p><pre>${esc(txt)}</pre><div class="acts"><button type="button" class="btn plein" id="copie">Copier le message</button>${s.tel&&s.id!=='securite'?'':`<a class="btn" href="${CONTACT}" ${ext}>Ouvrir le formulaire de la ville</a>`}<button type="button" class="btn" id="neuf">Effacer</button></div><p id="dit" role="status"></p>`;
+    $('pret').hidden=false;$('pret').focus();$('pret').scrollIntoView({block:'start'});
+    $('copie').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('dit').textContent='Message copié. Il vous reste à l’envoyer.'}catch{$('dit').textContent='Copie impossible ici. Sélectionnez le texte à la main.'}};
+    $('neuf').onclick=()=>{$('sig').reset();$('photo').onchange();$('pret').hidden=true;garde();$('t-'+S[0].id).focus()}}}
+
+fetch('contenu.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(demarre).catch(e=>{console.error(e);$('etat').textContent='Infos indisponibles. Rechargez la page.';va()});
+
+// Hors de Claude, sur un hébergement en https : installation sur le téléphone et lecture hors connexion
+if(!window.claude&&'serviceWorker' in navigator){
+  document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:'manifest.webmanifest'}),Object.assign(document.createElement('link'),{rel:'apple-touch-icon',href:'icons/icone-180.png'}));
+  navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Hors connexion indisponible',e));
+  const seul=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iPhone|iPad/.test(navigator.userAgent),b=$('install');
+  if(ios&&!seul){b.innerHTML='<h2>Installer l’appli</h2><p>Dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».</p>';b.hidden=false}
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();b.innerHTML='<h2>Installer l’appli</h2><p>Elle s’ouvre comme une application, même sans réseau.</p><button type="button" class="btn plein">Installer</button>';b.hidden=false;b.querySelector('button').onclick=async()=>{e.prompt();await e.userChoice;b.hidden=true}});
+}
+}
