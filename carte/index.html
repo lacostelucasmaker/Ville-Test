@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Carte de Voreppe</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="MarkerCluster.css">
+<style>
+/* Couleurs reprises de la présentation de réunion : encre, bleu Roize, orange */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0E2A33);--ink:light-dark(#0E2A33,#F1F5F4);--soft:light-dark(#EDF3F2,#173A45);--line:light-dark(#D3DFDD,#2A4F5A);--mut:light-dark(#4B626A,#B0C6CA);--roize:light-dark(#17707E,#7FD0DD);--or:#F08A3C;--ok:light-dark(#1D6B3C,#8FDDAA)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100%;display:grid;grid-template-columns:minmax(320px,390px) minmax(0,1fr)}
+#panel{display:flex;flex-direction:column;height:100%;min-height:0;border-right:1px solid var(--line)}
+header{padding:16px 16px 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:26px;line-height:1.1;font-weight:700;margin:0}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.btn.main{background:#17707E;border-color:#17707E;color:#fff}
+.btn.warn{color:light-dark(#A83A1C,#FFB59E)}
+#q{width:100%;height:48px;margin-top:12px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:thin;flex:none}
+.chips button{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 13px;border-radius:22px;border:1px solid var(--line);background:var(--bg);font-weight:500;white-space:nowrap}
+.chips svg{width:17px;height:17px;color:var(--c)}
+.chips [aria-pressed=true]{background:#0E2A33;border-color:#0E2A33;color:#fff}
+:root[data-theme=dark] .chips [aria-pressed=true]{background:#F1F5F4;color:#0E2A33}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chips [aria-pressed=true]{background:#F1F5F4;color:#0E2A33}}
+.chips [aria-pressed=true] svg{color:inherit}
+#info{padding:0 16px 8px;color:var(--mut);font-size:14px}
+#list{flex:1;min-height:0;overflow-y:auto;list-style:none;margin:0;padding:0 0 24px;border-top:1px solid var(--line)}
+#list button{width:100%;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;padding:11px 16px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+#list button:hover{background:var(--soft)}
+.pic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff}
+.pic svg{width:19px;height:19px}
+.n{display:block;font-weight:600;line-height:1.25}.t{display:block;font-size:14px;color:var(--mut)}
+.o{color:var(--ok);font-weight:600}
+#list .ret{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line)}
+#list .ret button{display:block;width:auto;padding:0 14px;border:1px solid var(--line);border-radius:10px}
+.vide{padding:28px 16px;color:var(--mut)}
+#fiche{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 28px;border-top:1px solid var(--line)}
+#fiche h2,#form h2{font-size:25px;line-height:1.15;margin:14px 0 4px}
+#fiche .photo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-top:12px;border-radius:12px;background:var(--soft)}
+#fiche .pres{margin:14px 0 0;font-size:17px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+#list button.ph{grid-template-columns:72px minmax(0,1fr)}
+.vig{display:block;width:72px;height:72px;object-fit:cover;border-radius:10px;background:var(--soft)}
+#f-ap img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-top:8px;border-radius:12px}
+#form textarea{resize:vertical;line-height:1.45}
+#fiche h3{font-size:16px;margin:22px 0 6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.acts a{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+.acts a.main{color:#fff}
+dl{margin:14px 0 0}dl div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}dd a{color:var(--roize)}
+.jour{display:flex;justify-content:space-between;gap:12px;padding:5px 8px;border-radius:7px}
+.jour.auj{background:var(--soft);font-weight:600}
+#form{flex:1;min-height:0;overflow-y:auto;padding:0 16px 28px;border-top:1px solid var(--line)}
+#form label{display:block;margin-top:12px;font-size:14px;font-weight:600}
+#form input:not([type=checkbox]),#form select,#form textarea{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 12px;font-size:16px;font-weight:400;border-radius:10px;border:1px solid var(--line);background:var(--soft)}
+#form fieldset{border:0;padding:0;margin:18px 0 0}#form legend{font-weight:700;padding:0}
+#form .hj{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:8px;margin-top:6px}
+#form .hj input:not([type=checkbox]){margin:0}
+#form .coche{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}#form .coche input{width:22px;height:22px}
+.aide{font-size:14px;color:var(--mut);margin:4px 0 0}
+#fiche .st{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);font-weight:600}
+#fiche .sig{margin-top:22px}
+#sig{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);overflow-y:auto}
+#sig::backdrop{background:#0E2A3399}
+#sig h2{font-size:23px;line-height:1.15;margin:0}#sig p{margin:4px 0 0}
+#sig fieldset{border:0;padding:0;margin:14px 0 0}#sig legend,#sig .lab{display:block;padding:0;font-weight:600}
+#sig .ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#sig .ch label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:22px;cursor:pointer}
+#sig .ch label:has(:checked){border-color:var(--roize);background:var(--soft);font-weight:600}
+#sig .ch input{width:18px;height:18px;margin:0;accent-color:#17707E}
+#sig .lab{margin-top:14px}
+#sig textarea{display:block;width:100%;min-height:84px;margin-top:6px;padding:10px 12px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);resize:vertical}
+#sig .acts a.main{justify-content:center}#sig .ad{user-select:all;font-weight:600;overflow-wrap:anywhere}
+#sig .ex{margin:12px 0 0;padding:9px 12px;border-radius:10px;background:var(--or);color:#0E2A33;font-weight:600}
+#sigdit{min-height:1.45em;font-weight:600}
+#msg{margin:10px 0 0;font-weight:600}
+#gestion{padding:12px 16px;background:var(--soft);border-top:1px solid var(--line)}
+#gestion p{margin:0 0 8px;font-size:14px}
+.barre{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-bottom:10px}.barre i{display:block;height:100%;background:var(--or)}
+#gestion div.r{display:flex;gap:8px;flex-wrap:wrap}
+#go{display:flex;gap:6px;margin-top:8px}#q[hidden]~#go{display:none}#go .btn:not([hidden]){flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px;font-size:14px;white-space:nowrap;color:var(--roize)}#go svg{width:20px;height:20px;flex:none}
+.qf{padding:14px 0;border-bottom:1px solid var(--line)}#arrive .qf h3{margin:0;font-size:18px}.qf h3 button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;border:0;background:none;font:inherit;text-align:left}.qf h3 button:hover{text-decoration:underline}
+.marche :is(.leaflet-velo-pane,.leaflet-bus-pane,.leaflet-bus2-pane,.b63,.lb,.tm){opacity:.25}.rd h3 i{flex:none;width:8px;height:28px;border-radius:4px;box-shadow:0 0 0 1.5px #fff}.nr{display:inline-block;padding:2px 9px;border-radius:99px;color:#fff;font-size:14px;margin-right:4px;box-shadow:0 0 0 1px #ffffff55}#arrive #randos{margin:26px 0 0;font-size:21px;outline:0}.prof{margin:10px 0;padding:0}.prof figcaption{font-size:13px;opacity:.8}#arrive .prof .lu{margin:2px 0 4px;font-weight:600;font-variant-numeric:tabular-nums}.prof svg{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair;overflow:visible}.prof .pgr line{stroke:var(--line);stroke-width:1}.prof svg text{font:11px Figtree,sans-serif;fill:var(--ink);opacity:.8}.prof .ai{fill:light-dark(#C2570C,#F08A3C);opacity:.14}.prof .li{fill:none;stroke:light-dark(#C2570C,#F08A3C);stroke-width:2;stroke-linejoin:round}.prof .cu line{stroke:currentColor;stroke-width:1}.prof .cu circle{fill:light-dark(#C2570C,#F08A3C);stroke:var(--bg);stroke-width:2}.qf h4{margin:12px 0 2px;font-size:15px}#arrive .qf p{margin:5px 0}.qf dl{display:grid;grid-template-columns:1fr auto;margin:6px 0}#arrive .qf p a{color:var(--roize)}.qf dt,.qf dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}.qf dt{color:inherit;font-weight:400}.qf dd{font-weight:600;text-align:right;padding-left:12px}
+.qf .ferme{padding:7px 10px;border-radius:8px;background:#F08A3C;color:#0E2A33;font-weight:600}
+.nf{display:grid!important;place-items:center;box-sizing:border-box;flex:none;width:30px;height:30px;border-radius:50%;background:#0E2A33;color:#fff;border:2px solid #fff;font:700 15px Figtree,sans-serif;box-shadow:0 1px 4px #0E2A3366}.nf i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%}.nf svg{width:17px;height:17px}.nf.sel{border-color:#0E2A33;z-index:9999!important}.nf.sel i{background:var(--or)!important;color:#0E2A33}
+#arrive{flex:1;min-height:0;overflow-y:auto;padding:0 16px 28px;border-top:1px solid var(--line)}
+#arrive h2{font-size:25px;line-height:1.15;margin:14px 0 10px}#arrive h3{font-size:17px;margin:22px 0 4px}
+#arrive .ong{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:12px;background:var(--soft)}
+#arrive .ong button{min-height:44px;padding:4px 6px;border:0;border-radius:9px;background:none;font-weight:600;line-height:1.2}
+#arrive .ong [aria-pressed=true]{background:#17707E;color:#fff}
+#arrive .gros{margin:16px 0 4px;font-size:19px;font-weight:700}#arrive p{margin:8px 0}
+#arrive ul{list-style:none;margin:0 -16px;padding:0}
+#arrive li>button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;min-height:52px;padding:9px 16px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+#arrive li>button:hover,#arrive li>button[aria-expanded=true]{background:var(--soft)}#arrive li b{font-weight:600}#arrive li>button>b{white-space:nowrap}
+#arrive .det{padding:4px 16px 14px;background:var(--soft);border-bottom:1px solid var(--line)}
+.vb span{position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#F08A3C;border:3px solid #0E2A33}
+.leaflet-tooltip.vt{border:1px solid #0E2A33;padding:4px 9px}
+#cote{position:relative;min-height:0}
+#map{position:absolute;inset:0;background:#dfe5df;font:inherit}
+#lieux{position:absolute;z-index:500;top:12px;left:12px;right:60px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:3px}
+#lieux button{flex:none;min-height:44px;padding:0 15px;border:0;border-radius:10px;background:#0E2A33;color:#fff;font-weight:600;box-shadow:0 2px 6px #0E2A3355}
+#fond{position:absolute;z-index:550;left:12px;bottom:12px;display:flex;padding:3px;border-radius:12px;background:#fff;box-shadow:0 2px 6px #0E2A3355}
+#fond button{min-height:44px;padding:0 15px;border:0;border-radius:9px;background:none;color:#0E2A33;font-weight:600}
+#fond [aria-pressed=true]{background:#0E2A33;color:#fff}
+.vo span{position:absolute;transform:translate(-50%,8px);white-space:nowrap;padding:5px 10px;border-radius:7px;background:#fff;color:#0E2A33;font:600 14px Figtree,sans-serif;border:1px solid #0E2A3355}
+.sat .vo span{background:#0E2A33;color:#fff}
+#velo{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#velo button{box-shadow:inset 0 -4px var(--l);flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 7px 2px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden}
+#velo [aria-pressed=true]{background:#0E2A33;border-color:light-dark(#0E2A33,#7FD0DD);color:#fff}
+.lb span{position:absolute;transform:translate(-50%,-50%);display:flex;gap:2px}.lb b,.bl b{background:#1660C4;color:#fff;font:700 12px/18px system-ui,sans-serif;padding:0 5px;border-radius:5px;white-space:nowrap}.lb b{box-shadow:0 0 0 1.5px #fff}:is(.lb,.bl,.tm) b.tE{background:#533786}
+.bl{display:block;margin-top:6px}.leaflet-popup-content .bl b{display:inline-block;margin-right:6px}
+.gare span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:#0E2A33;color:#fff;border:2.5px solid #fff;box-shadow:0 2px 6px #0E2A3366}.gare svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#velo ul{flex-basis:100%;display:flex;flex-wrap:wrap;gap:0 12px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--mut)}#velo li{display:flex;align-items:center;gap:6px}
+#velo i{flex:none;width:18px;height:0;border-top:4px solid var(--l)}#velo li+li+li+li i{border-top-style:dotted}
+.loin .cb{display:none}.moyen .ag,.moyen .cf{stroke-width:1.5;stroke-dasharray:none}#velo .fl i{border-top-style:dashed}
+.is span{background:#0E2A33!important}
+.b63 span{position:absolute;transform:translate(-50%,-50%);padding:1px 7px;border-radius:5px;background:#C2146B;color:#fff;border:2px solid #fff;font:700 13px Figtree,sans-serif;white-space:nowrap}
+.leaflet-popup-content{font:15px/1.4 Figtree,sans-serif;color:#0E2A33;margin:12px 16px}.leaflet-popup-content b{display:block}
+.leaflet-popup-content a{color:#17707E}
+#pose{position:absolute;z-index:600;left:12px;right:12px;bottom:12px;z-index:700;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;background:var(--or);color:#0E2A33;font-weight:600}
+#pose button{background:#0E2A33;color:#fff;border:0}
+#bascule,#poignee{display:none}
+.mk{border-radius:50%;background:var(--c);color:#fff;border:2px solid #fff;display:grid!important;place-items:center}
+.mk svg{width:16px;height:16px}
+.mk.sel{background:var(--or);color:#0E2A33;border-color:#0E2A33;z-index:9999!important}
+.mk.pk{border-radius:8px}
+.gr{border-radius:50%;background:#0E2A33;color:#fff;border:3px solid #fff;display:grid!important;place-items:center;font-weight:700;font-size:15px}
+.moyen .gt span,.loin .tm.pr,#map:not(.loin) .tm.lo,.tresloin .tm,.tresloin .cv:not(.is),#map:not(.loin) .leaflet-isere-pane,#map:not(.loin) .is,.pres .cv,.loin .gare,.loin .b63:not(.gl),.tresloin .cyl,.loin .lb:not(.lx),.moyen .lx,.loin .vo{display:none}
+#flou{position:absolute;z-index:560;left:50%;top:50%;transform:translate(-50%,-50%);min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#0E2A33;color:#fff;font-weight:600;white-space:nowrap}
+.cv span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:2px 8px;border-radius:6px;background:#6B3FA0;color:#fff;border:1.5px solid #fff;font:600 13px Figtree,sans-serif}
+.tm span{position:absolute;transform:translate(-50%,9px);display:flex;gap:4px;align-items:center;white-space:nowrap;padding:2px 7px;border-radius:6px;background:#fff;color:#0E2A33;border:1.5px solid #1660C4;font:600 13px Figtree,sans-serif}.tm b{background:#1660C4;color:#fff;border-radius:4px;padding:0 4px}
+.gt i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:4px;background:#fff;border:3.5px solid #2B3438}
+.gt span{position:absolute;left:50%;top:50%;transform:translate(-50%,-31px);white-space:nowrap;padding:1px 7px;border-radius:6px;background:#2B3438;color:#fff;font:600 13px Figtree,sans-serif}#map .gt.bout span{display:block}.tm.dr span{transform:translate(10px,-50%)}.tm.ha span{transform:translate(-15%,calc(-100% - 20px))}.tresloin .gt{display:none}
+.pp span{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;white-space:nowrap;height:26px;border-radius:8px;background:#7FD3F7;color:#0E2A33;border:2px solid #0E2A33;font:700 14px Figtree,sans-serif;padding-right:6px;box-shadow:0 1px 4px #0E2A3366}
+.pp b{align-self:stretch;display:grid;place-items:center;width:20px;margin-right:5px;background:#0E2A33;color:#7FD3F7;border-radius:4px 0 0 4px}
+.pp em{font-style:normal}
+/* de loin et pour un groupe : la lettre P seule */
+.pkloin .pp:not(.sel) em,.pp.gp em{display:none}.pkloin .pp:not(.sel) span,.pp.gp span{height:24px;padding:0;border-width:1.5px}.pkloin .pp:not(.sel) b,.pp.gp b{margin:0;background:#7FD3F7;color:#0E2A33;border-radius:6px}
+#velo #ibtn{flex:1 0 100%}.sansic :is(.leaflet-marker-pane>:not(.sel,.vb),.leaflet-eq-pane,.leaflet-pk-pane,.leaflet-bus2-pane path:not([stroke-dasharray])){display:none!important}
+#gratuit{flex-basis:100%;margin:0;padding:6px 10px;border-radius:8px;background:#7FD3F7;color:#0E2A33;font-size:14px;font-weight:600;text-align:center}#q[hidden]~#velo #gratuit{display:none}
+.pp.sel{z-index:9999!important}.pp.sel span{background:var(--or)}.pp.sel b{color:var(--or)}
+#logo{flex:none;height:60px;width:auto;box-sizing:content-box;padding:3px 5px;border-radius:8px;background:#fff}.top .inv{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#logo{margin-right:auto}
+@media (max-width:760px){#logo{height:38px;padding:2px 4px}.top{gap:8px}}
+.eq i{display:grid;place-items:center;width:24px;height:24px;box-sizing:border-box;border-radius:7px;color:#fff;border:2px solid #fff;box-shadow:0 2px 6px #0E2A3366}.eq svg{width:15px;height:15px}
+#map:not(.dz,.daq) .da:not(.sel),.loin .eq:not(.hp),.moyen .hp:not(.sel){display:none}.hp svg{stroke-width:3.2}.eq.sel{z-index:9999!important}.eq.sel i{background:var(--or)!important;color:#0E2A33;border-color:#0E2A33}
+.leaflet-tooltip{font:600 14px Figtree,sans-serif;color:#0E2A33}
+.leaflet-container a.leaflet-control-zoom-in,.leaflet-container a.leaflet-control-zoom-out{width:44px;height:44px;line-height:44px;color:#0E2A33;background:#fff}
+#map .leaflet-control-attribution{font-size:12px}
+.top>span{display:flex;gap:6px;flex:none}
+.vise .leaflet-container{cursor:crosshair}
+@media (max-width:760px){
+#velo ul,#q[hidden]~#velo{display:none}.leaflet-control-attribution{font-size:10px}
+#app{display:block;position:relative;overflow:hidden}
+#cote{position:absolute;z-index:0;inset:0 0 auto;height:46%}
+#panel{position:absolute;inset:auto 0 0;z-index:2;height:54%;overflow:hidden;border-right:0;border-top:1px solid var(--line);background:var(--bg);box-shadow:0 -2px 10px #0E2A3333;transition:height .25s ease-out}
+#app.plein #panel{height:100%}#app.carte #panel{height:82px}
+#app.carte #cote,#app.glisse #cote{height:calc(100% - 82px)}
+#app.glisse #panel{transition:none;user-select:none;-webkit-user-select:none}
+#app.plein #velo{display:none}
+#list,#arrive,#fiche,#form,#gestion{overscroll-behavior:contain}
+#poignee{display:grid;place-items:center;flex:none;width:100%;height:24px;padding:0;border:0;background:none;touch-action:none}#poignee::before{content:"";width:44px;height:5px;border-radius:3px;background:var(--mut)}
+#fiche .photo{aspect-ratio:21/9}
+header{padding:0 16px 8px;touch-action:pan-x}h1{font-size:19px}.top .btn{padding:0 11px}#q{margin-top:8px;height:44px}
+#bascule{display:inline-block}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<section id="panel" aria-label="Annuaire">
+  <button type="button" id="poignee"></button>
+  <header>
+    <div class="top"><h1>Carte de Voreppe</h1><span><button class="btn" id="bascule" aria-expanded="true">Carte</button> <button class="btn" id="gerer" aria-pressed="false" hidden>Gérer</button></span></div>
+    <input id="q" type="search" placeholder="Boulangerie, coiffeur, Grande Rue…" aria-label="Chercher un lieu" autocomplete="off">
+    <div id="go"><button type="button" class="btn" id="vgo" hidden></button><button type="button" class="btn" id="fgo"></button></div>
+    <div id="velo" role="group" aria-label="Afficher sur la carte"><button type="button" id="vbtn" aria-pressed="true" style="--l:#2FA866">Pistes cyclables</button><button type="button" id="bbtn" aria-pressed="false" hidden style="--l:#4C8FE8">Bus et tram</button><button type="button" id="pbtn" aria-pressed="true" style="--l:#7FD3F7">Parkings</button><button type="button" id="ibtn">Effacer les icônes</button><p id="gratuit">Tous les parkings sont gratuits</p><ul id="vleg"><li style="--l:#C2146B"><i></i>Belle Via V63</li><li class="fl" style="--l:#0A7D45"><i></i>Itinéraire fléché</li><li style="--l:#0A7D45"><i></i>Piste, voie verte</li><li style="--l:#0A7D45"><i></i>Bande, voie partagée</li></ul></div>
+  </header>
+  <div class="chips" id="chips" role="group" aria-label="Filtres"></div>
+  <div id="info" role="status">Chargement des lieux…</div>
+  <ul id="list"></ul>
+  <article id="arrive" aria-label="J’arrive à vélo" hidden></article>
+  <article id="fiche" hidden></article>
+  <form id="form" hidden novalidate></form>
+  <div id="gestion" hidden></div>
+</section>
+<section id="cote" aria-label="Carte">
+  <div id="map"></div>
+  <div id="lieux"></div>
+  <button type="button" id="flou" hidden>Fond de carte indisponible. Réessayer</button>
+  <div id="fond" role="group" aria-label="Fond de carte"><button type="button" data-f="p">Plan</button><button type="button" data-f="s">Satellite</button></div>
+  <div id="pose" hidden><span>Touche la carte à l'endroit exact du lieu.</span><button class="btn" id="annule">Annuler</button></div>
+</section>
+</div>
+<dialog id="sig" aria-labelledby="sigt"></dialog>
+<script src="leaflet.js"></script>
+<script src="leaflet.markercluster.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ico=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+// Catégories : nom, couleur, pictogramme
+const CAT={
+manger:['Restaurants, bars','#B8432B','<path d="M6 3v6a3 3 0 0 0 6 0V3M9 3v18M18 21v-7h-3V8c0-3 1.500-5 3-5z"/>'],
+bouche:['Alimentation','#96631A','<path d="M4 10h16l-2 10H6zM8 10l3-6M16 10l-3-6"/>'],
+boutique:['Boutiques','#7B4397','<path d="M5 8h14l1 12H4zM9 8V6a3 3 0 0 1 6 0v2"/>'],
+beaute:['Coiffure, beauté','#B23A78','<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8 20 19M8.500 16 20 5"/>'],
+sante:['Santé','#2C7D45','<path d="M12 4v16M4 12h16"/>'],
+artisan:['Artisans','#5C5346','<path d="m13 7 4 4L7 21l-4-4zM12 8l3-5 6 6-5 3"/>'],
+auto:['Auto, moto, vélo','#3E5C8A','<path d="M4 16v-4l2-6h12l2 6v4zM4 12h16"/><circle cx="7.500" cy="18" r="2"/><circle cx="16.500" cy="18" r="2"/>'],
+service:['Services','#17707E','<path d="M3 8h18v12H3zM9 8V5h6v3M3 13h18"/>'],
+loger:['Hébergement','#5A4FA0','<path d="M3 5v14M3 15h18v4M21 15v-2a4 4 0 0 0-4-4h-6v6"/><circle cx="7" cy="11" r="2"/>'],
+culture:['Culture, visites','#9A3F5B','<path d="m12 3 2.700 5.800 6.300.800-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.800z"/>'],
+pratique:['Pratique','#4B626A','<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.1"/>'],
+parking:['Parkings','#1E88C0','<path d="M8 20V4h5a4.500 4.500 0 0 1 0 9H8"/>'],
+velo:['Stationnement vélo','#2F7A5B','<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="m6 16 4-8h5l3 8M10 8l3 8H6M14 5h2"/>']};
+const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const VUES={'Toute la commune':[[45.2547,5.5872],[45.3175,5.6963]],'Communes voisines':[[45.2380,5.5400],[45.3520,5.7000]],'Pays Voironnais':[[45.2547,5.4384],[45.5338,5.7198]],'Bus et train':[[45.0700,5.4400],[45.5500,5.9800]],'La Belle Via V63':[[44.9700,4.8600],[45.8180,6.0400]],'Bourg':[[45.2954,5.6342],[45.2990,5.6390]],'Gare et mairie':[[45.2882,5.6305],[45.2938,5.6412]],'Chevalon':[[45.2738,5.6420],[45.2800,5.6540]],"Centr'Alp":[[45.3018,5.6085],[45.3116,5.6270]]};
+// Limite communale (geo.api.gouv.fr, allégée) : lon, lat
+const LIM=[5.6394,45.2547,5.6353,45.2571,5.6306,45.2611,5.6264,45.2646,5.6237,45.2679,5.6216,45.2708,5.6207,45.2724,5.6200,45.2749,5.6194,45.2773,5.6192,45.2807,5.6186,45.2834,5.6178,45.2871,5.6170,45.2903,5.6162,45.2935,5.6155,45.2954,5.6142,45.2973,5.6123,45.2988,5.6100,45.2999,5.6074,45.3011,5.6047,45.3020,5.5999,45.3023,5.5973,45.3041,5.5936,45.3066,5.5888,45.3098,5.5873,45.3113,5.5875,45.3123,5.5884,45.3132,5.5918,45.3137,5.5942,45.3147,5.5957,45.3154,5.6000,45.3154,5.6023,45.3159,5.6038,45.3154,5.6067,45.3159,5.6088,45.3168,5.6105,45.3169,5.6112,45.3159,5.6115,45.3147,5.6134,45.3139,5.6164,45.3142,5.6223,45.3144,5.6237,45.3145,5.6262,45.3156,5.6324,45.3163,5.6361,45.3173,5.6379,45.3175,5.6385,45.3168,5.6401,45.3167,5.6417,45.3174,5.6425,45.3165,5.6431,45.3147,5.6437,45.3131,5.6438,45.3105,5.6438,45.3089,5.6447,45.3079,5.6451,45.3074,5.6464,45.3082,5.6476,45.3089,5.6494,45.3089,5.6507,45.3093,5.6525,45.3092,5.6546,45.3088,5.6563,45.3086,5.6582,45.3080,5.6593,45.3073,5.6602,45.3065,5.6618,45.3056,5.6631,45.3057,5.6645,45.3047,5.6668,45.3041,5.6696,45.3041,5.6721,45.3038,5.6734,45.3042,5.6752,45.3044,5.6770,45.3034,5.6784,45.3025,5.6800,45.3022,5.6819,45.3027,5.6863,45.3029,5.6877,45.3032,5.6894,45.3030,5.6909,45.3024,5.6920,45.3019,5.6935,45.3019,5.6949,45.3013,5.6962,45.3008,5.6952,45.3001,5.6941,45.2993,5.6932,45.2985,5.6922,45.2977,5.6917,45.2967,5.6913,45.2957,5.6907,45.2945,5.6901,45.2934,5.6884,45.2922,5.6879,45.2907,5.6866,45.2901,5.6857,45.2894,5.6842,45.2891,5.6832,45.2880,5.6824,45.2868,5.6815,45.2856,5.6799,45.2843,5.6781,45.2836,5.6766,45.2823,5.6754,45.2810,5.6734,45.2809,5.6709,45.2802,5.6703,45.2792,5.6685,45.2788,5.6683,45.2774,5.6679,45.2766,5.6677,45.2751,5.6667,45.2706,5.6651,45.2679,5.6628,45.2663,5.6627,45.2652,5.6622,45.2652,5.6616,45.2657,5.6611,45.2636,5.6602,45.2595,5.6568,45.2585,5.6544,45.2579,5.6517,45.2579,5.6494,45.2578,5.6443,45.2562];
+document.head.append(Object.assign(document.createElement('style'),{textContent:Object.entries(CAT).map(([k,c])=>`.c-${k}{--c:${c[1]}}`).join('')}));
+
+// État
+let base=[],modifs={},L0=[],RET=[],cat='',util=new Set(),ouv=false,sel=null,edit=null,gere=false,aVer=false,ret=false,db=null,poser=null;
+let mks={},assets=null,neuve=null; // neuve : photo choisie, pas encore envoyée
+const urlPhoto=id=>'/_blob/'+encodeURIComponent(id);
+
+// Carte
+const map=L.map('map',{zoomSnap:1,minZoom:7,wheelPxPerZoomLevel:90,maxZoom:19,maxBounds:[[41,-5.5],[51.5,10]],maxBoundsViscosity:1,zoomControl:false,attributionControl:true});
+map.attributionControl.setPrefix('').addAttribution('© <a href="https://geoservices.ign.fr/" target="_blank" rel="noopener">IGN</a>, © contributeurs <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>');
+L.control.zoom({position:'topright',zoomInTitle:'Zoomer',zoomOutTitle:'Dézoomer'}).addTo(map);
+// Plan IGN et photo aérienne, diffusés par la Géoplateforme (WMTS, sans clé)
+const ign=(couche,type)=>L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER='+couche+'&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/'+type+'&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}',{maxZoom:19,crossOrigin:true,keepBuffer:1,updateWhenZooming:false});
+const FONDS={p:ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','png'),s:ign('ORTHOIMAGERY.ORTHOPHOTOS','jpeg')};
+// Fond absent : on le dit une fois, les lieux et les tracés restent affichés
+for(const k in FONDS)FONDS[k].on('tileerror',()=>{if(map.hasLayer(FONDS[k]))$('flou').hidden=false}).on('tileload',()=>{$('flou').hidden=true});
+function fond(f){for(const k in FONDS)k===f?FONDS[k].addTo(map):FONDS[k].remove();$('map').classList.toggle('sat',f==='s');
+  for(const b of $('fond').children)b.setAttribute('aria-pressed',b.dataset.f===f);try{localStorage.setItem('fond',f)}catch{}}
+$('fond').onclick=e=>{const f=e.target.dataset.f;if(f)fond(f)};
+let f0='p';try{f0=localStorage.getItem('fond')==='s'?'s':'p'}catch{}
+const majF=()=>{const z=map.getZoom();$('map').classList.toggle('loin',z<12);$('map').classList.toggle('moyen',z<11);$('map').classList.toggle('tresloin',z<9);$('map').classList.toggle('pres',z>13)};
+map.on('moveend zoomend',majF);$('flou').onclick=()=>{$('flou').hidden=true;for(const k in FONDS)if(map.hasLayer(FONDS[k]))FONDS[k].redraw()};
+// Pistes cyclables (OpenStreetMap) : v = V63, p = piste ou voie verte, b = bande, s = voie partagée
+map.createPane('velo').style.zIndex=450;
+const cyc=L.layerGroup(),TYPE={v:'Véloroute de Chanaz (Savoie) à la ViaRhôna, près de Valence. Environ 215 km, par Aix-les-Bains, Chambéry, Grenoble et Romans-sur-Isère.',w:'Tronçon Aix-les-Bains – Chanaz, encore noté en projet dans OpenStreetMap.',i:'Itinéraire vélo fléché du Pays Voironnais, en partie sur de petites routes.',p:'Piste cyclable ou voie verte',b:'Bande cyclable sur la chaussée',s:'Voie partagée avec les voitures'};
+function traces(d){const rv=L.svg({pane:'velo',padding:.3});
+  const T=d.map(([k,n,t])=>{let a=0,b=0;return[k,n,t.split(',').map(p=>{const [x,y]=p.split(' ');a+=+x;b+=+y;return[45+a/1e5,5.5+b/1e5]})]});
+  const o={renderer:rv,lineJoin:'round',lineCap:'round'};
+  for(const c of 'isbpwv')for(const [k,n,ll] of T)if(k===c){const vv=k==='v'||k==='w',ag=k==='i';
+    cyc.addLayer(L.polyline(ll,{...o,color:'#fff',weight:vv?6.5:4.5,opacity:.9,className:vv?'':'cyl cb',interactive:false}));
+    cyc.addLayer(L.polyline(ll,{...o,color:vv?'#C2146B':'#0A7D45',weight:vv?4:2.5,dashArray:k==='w'?'1 8':ag?'7 6':k==='b'||k==='s'?'1 5':null,className:vv?'':ag?'cyl ag':'cyl cf',interactive:false}));
+    cyc.addLayer(L.polyline(ll,{...o,weight:22,opacity:0}).on('click',e=>{L.DomEvent.stop(e);if(poser)return place(e.latlng);
+      L.popup().setLatLng(e.latlng).setContent(`<b>${esc(n||TYPE[k])}</b>${n?TYPE[k]:''}${vv?'<br><a href="https://www.alpes-isere.com/outdoor/activites-velo/la-belle-via-veloroute/" target="_blank" rel="noopener">Découvrir l’itinéraire</a>':''}${busPres(e.latlng)}`).openOn(map)}))}
+  let gl=0,f=0;for(const v of T.filter(t=>t[0]==='v'||t[0]==='w').map(t=>t[2]))for(let i=1;i<v.length;i++){const D=map.distance(v[i-1],v[i]);f+=D;gl+=D;if(f>7600){f=0;const g=gl>125000;if(g)gl=0;cyc.addLayer(L.marker(v[i],{interactive:false,keyboard:false,zIndexOffset:-1500,icon:L.divIcon({className:'b63'+(g?' gl':''),html:'<span>V63</span>',iconSize:[0,0]})}))}}}
+function velo(on){on?cyc.addTo(map):cyc.remove();$('vbtn').setAttribute('aria-pressed',on);$('vleg').hidden=!on;try{localStorage.setItem('velo',on?1:0)}catch{}}
+$('vbtn').onclick=()=>velo(!map.hasLayer(cyc));
+Promise.all([fetch('pistes.json').then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('cyclo.json').then(r=>r.ok?r.json():[]).catch(()=>[])]).then(([a,b])=>{traces(a.concat(b));let on=true;try{on=localStorage.getItem('velo')!=='0'}catch{}velo(on)}).catch(()=>{$('vbtn').hidden=$('vleg').hidden=true});
+// Gare, voie ferrée (SNCF Réseau) et bus (Mobilités M). Lignes : [numéro, trajet, jours, tracés]
+map.createPane('rail').style.zIndex=430;map.createPane('bus').style.zIndex=440;map.createPane('bus2').style.zIndex=455;map.getPane('bus2').style.pointerEvents='none';
+const bus=L.layerGroup(),arrets=L.layerGroup();PO={autoPanPaddingTopLeft:[12,72]};let LB=[];
+const pts=t=>{let a=0,b=0;return t.split(',').map(q=>{const [y,x]=q.split(' ');a+=+y;b+=+x;return[45+a/1e5,5.5+b/1e5]})};
+const TE=n=>n==='E',nb=n=>`<b${TE(n)?' class="tE"':''}>${esc(n)}</b>`;
+const detail=n=>{const l=LB.find(l=>l[0]===n);return`<span class="bl">${nb(n)}${esc(l[1])}<br>${l[2]}</span>`};
+const HOR='<span class="bl"><a href="https://www.mobilites-m.fr/" target="_blank" rel="noopener">Horaires sur Mobilités M</a></span>';
+function lignesPres(ll){const c=map.latLngToLayerPoint(ll);return LB.filter(l=>l[3].some(t=>{for(let i=1;i<t.length;i++)if(L.LineUtil.pointToSegmentDistance(c,map.latLngToLayerPoint(t[i-1]),map.latLngToLayerPoint(t[i]))<13)return true})).map(l=>l[0])}
+function busPres(ll){const n=map.hasLayer(bus)?lignesPres(ll):[];return n.length?n.map(detail).join('')+HOR:''}
+function transports(d){const rr=L.svg({pane:'rail',padding:.3}),rb=L.svg({pane:'bus',padding:.3}),rh=L.svg({pane:'bus2',padding:.3});
+  for(const t of d.rail.map(pts))for(const o of[{color:'#fff',weight:8,opacity:.9},{color:'#2B3438',weight:5},{color:'#fff',weight:2.5,dashArray:'8 8',lineCap:'butt'}])L.polyline(t,{renderer:rr,pane:'rail',interactive:false,...o}).addTo(map);
+  // Train : ligne Saint-André-le-Gaz – Grenoble, gares où s'arrêtent les trains de la ligne C6
+  const HT='<span class="bl">Ligne Saint-André-le-Gaz – Grenoble</span><span class="bl"><a href="https://www.sncf-connect.com/" target="_blank" rel="noopener">Horaires sur SNCF Connect</a></span>';
+  for(const t of d.rail.map(pts))L.polyline(t,{renderer:rr,pane:'rail',weight:22,opacity:0}).on('click',e=>{L.DomEvent.stop(e);if(poser)return place(e.latlng);L.popup(PO).setLatLng(e.latlng).setContent('<b>Train</b>'+HT).openOn(map)}).addTo(map);
+  d.gares.forEach(([n,a,b],i)=>{if(n==='Voreppe')return;L.marker([a,b],{alt:'Gare de '+n,zIndexOffset:-600,icon:L.divIcon({className:'gt'+(i&&i<d.gares.length-1?'':' bout'),html:`<i></i><span>${esc(n)}</span>`,iconSize:[24,24]})}).on('click',e=>poser?place(e.latlng):L.popup(PO).setLatLng([a,b]).setContent(`<b>Gare : ${esc(n)}</b>${HT}`).openOn(map)).addTo(map)});
+  for(const [n,a,b,q,c] of d.terminus)bus.addLayer(L.marker([a,b],{interactive:false,keyboard:false,zIndexOffset:-700,icon:L.divIcon({className:'tm '+c,html:`<span>${q.map(nb).join('')}${esc(n)}</span>`,iconSize:[0,0]})}));
+  LB=d.lignes.map(l=>[...l.slice(0,3),l[3].map(pts)]);const o={renderer:rb,pane:'bus'};
+  for(const l of LB)for(const t of l[3])bus.addLayer(L.polyline(t,{...o,color:'#fff',weight:5,opacity:.9,interactive:false}));
+  // second trait en tirets au-dessus des pistes cyclables : le bus reste visible quand les deux se superposent
+  for(const l of LB)for(const t of l[3])for(const x of[{},{renderer:rh,pane:'bus2',dashArray:'10 12',lineCap:'butt'}])bus.addLayer(L.polyline(t,{...o,color:TE(l[0])?'#533786':'#1660C4',weight:TE(l[0])?4:3,interactive:false,...x}));
+  for(const l of LB)for(const t of l[3])bus.addLayer(L.polyline(t,{...o,weight:22,opacity:0}).on('click',e=>{L.DomEvent.stop(e);if(poser)return place(e.latlng);L.popup(PO).setLatLng(e.latlng).setContent((q=>`<b>${q.some(TE)?q.length>1?'Tram et bus':'Tram':'Bus'}</b>`)(lignesPres(e.latlng).concat(TE(l[0])?[]:l[0]).filter((x,i,a)=>a.indexOf(x)===i))+busPres(e.latlng)).openOn(map)}));
+  for(const [a,b,q] of d.etiq)bus.addLayer(L.marker([a,b],{interactive:false,keyboard:false,zIndexOffset:-1400,icon:L.divIcon({className:b>5.57&&b<5.7&&a>45.245&&a<45.335?'lb':'lb lx',html:`<span>${q.map(nb).join('')}</span>`,iconSize:[0,0]})}));
+  for(const [nom,a,b,q] of d.arrets)arrets.addLayer(L.circleMarker([a,b],{renderer:rh,pane:'bus2',radius:7,color:q.some(TE)?'#533786':'#0E2A33',weight:3,fillColor:'#fff',fillOpacity:1}).bindTooltip('Arrêt '+esc(nom)).on('click',e=>{L.DomEvent.stop(e);if(poser)return place(e.latlng);L.popup(PO).setLatLng([a,b]).setContent(`<b>Arrêt ${esc(nom)}</b>${q.map(detail).join('')}${HOR}`).openOn(map)}));
+  map.attributionControl.addAttribution('SNCF, Mobilités M');$('bbtn').hidden=false}
+const majA=()=>{const z=map.getZoom(),g=z>=15?[7,3]:z>=13?[4.5,2]:[3,1.5];arrets.eachLayer(c=>c.setRadius(g[0]).setStyle({weight:g[1]}));map.hasLayer(bus)&&z>=11?arrets.addTo(map):arrets.remove()};map.on('zoomend',majA);
+function lbus(on){on?bus.addTo(map):bus.remove();majA();$('bbtn').setAttribute('aria-pressed',on);try{localStorage.setItem('bus',on?1:0)}catch{}}
+$('bbtn').onclick=()=>lbus(!map.hasLayer(bus));
+fetch('transports.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{transports(d);let on=true;try{on=localStorage.getItem('bus')!=='0'}catch{}lbus(on)}).catch(()=>{});
+L.marker([45.2903828,5.6319666],{alt:'Gare de Voreppe',zIndexOffset:1500,icon:L.divIcon({className:'gare',html:'<span><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M12 3v8M8 21l2-4M16 21l-2-4M8.500 14v.1M15.500 14v.1"/></svg></span>',iconSize:[36,36]})}).bindTooltip('Gare de Voreppe',{direction:'top',offset:[0,-18]}).on('click',e=>poser?place(e.latlng):ouvre('10804730586',false)).addTo(map);
+// Frontière du Pays Voironnais (communauté d'agglomération), IGN ADMIN EXPRESS
+map.createPane('capv').style.zIndex=390;
+// Frontière de l'Isère (IGN), visible en dézoomant
+map.createPane('isere').style.zIndex=388;
+fetch('isere.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{const ri=L.svg({pane:'isere',padding:.3});
+  for(const o of[{color:'#fff',weight:6,opacity:.85},{color:'#0E2A33',weight:3,dashArray:'12 5 2 5',lineCap:'butt'}])for(const t of d.trace)L.polygon(pts(t),{renderer:ri,pane:'isere',interactive:false,fill:false,...o}).addTo(map);
+  for(const p of d.noms)L.marker(p,{interactive:false,keyboard:false,zIndexOffset:-800,icon:L.divIcon({className:'cv is',html:'<span>Isère</span>',iconSize:[0,0]})}).addTo(map)}).catch(()=>{});
+fetch('capv.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{const rc=L.svg({pane:'capv',padding:.3}),t=d.trace.flatMap(pts);
+  for(const o of[{color:'#6B3FA0',weight:11,opacity:.3},{color:'#6B3FA0',weight:4,dashArray:'14 7',lineCap:'butt'}])L.polyline(t,{renderer:rc,pane:'capv',interactive:false,...o}).addTo(map);
+  for(const p of d.noms)L.marker(p,{interactive:false,keyboard:false,zIndexOffset:-1200,icon:L.divIcon({className:'cv',html:'<span>Pays Voironnais</span>',iconSize:[0,0]})}).addTo(map)}).catch(()=>{});
+const lim=[];for(let i=0;i<LIM.length;i+=2)lim.push([LIM[i+1],LIM[i]]);
+L.polyline([...lim,lim[0]],{color:'#F08A3C',weight:4,interactive:false}).addTo(map);
+const grp=L.markerClusterGroup({maxClusterRadius:36,disableClusteringAtZoom:18,showCoverageOnHover:false,spiderfyOnMaxZoom:false,animate:false,iconCreateFunction:c=>{const n=c.getChildCount(),s=n<10?36:n<40?42:50;return L.divIcon({html:n,className:'gr',iconSize:[s,s]})}}).addTo(map);
+const va=(n,anim)=>map.fitBounds(VUES[n],{padding:[14,14],animate:!!anim});
+va('Toute la commune');fond(f0);
+$('lieux').innerHTML=Object.keys(VUES).map(n=>`<button type="button">${esc(n)}</button>`).join('');
+$('lieux').onclick=e=>{if(e.target.textContent==='La Belle Via V63')velo(true);if(e.target.tagName==='BUTTON')va(e.target.textContent,true)};
+let larg=0;const ro=new ResizeObserver(()=>{map.invalidateSize({pan:false});const w=$('map').clientWidth;if(!larg&&w)va('Toute la commune');larg=w});ro.observe($('map'));
+
+// Horaires (heure de Paris)
+const mn=t=>+t.slice(0,2)*60+ +t.slice(3);
+const hh=t=>t==='24:00'?'minuit':t.replace(':','h').replace(/^0/,'').replace(/h00$/,'h');
+function mtn(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return{j:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(p.weekday),m:+p.hour*60+ +p.minute}}
+// Jours fériés : on prévient, on n'invente pas la fermeture
+function ferie(k){const d=new Date(Date.now()+k*864e5),y=d.getFullYear(),a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c/4|0)-h-c%4)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114;
+  const pq=new Date(y,(n/31|0)-1,n%31+1),f=x=>x.getMonth()+1+'/'+x.getDate(),dec=x=>f(new Date(y,pq.getMonth(),pq.getDate()+x));
+  return['1/1','5/1','5/8','7/14','8/15','11/1','11/11','12/25',dec(1),dec(39),dec(50)].includes(f(d))}
+const plages=s=>s?s.split(',').map(x=>x.trim().split('-')):[];
+function etat(p){if(!p.h)return null;const {j,m}=mtn(),a=plages(p.h[j]);
+  // Une plage 18:00-02:00 commence la veille et finit le lendemain
+  for(const [d,f] of plages(p.h[(j+6)%7]))if(mn(f)<mn(d)&&m<mn(f))return{o:true,t:'Ouvert jusqu’à '+hh(f)+(ferie(-1)?', jour férié à confirmer':'')};
+  for(const [d,f] of a)if(m>=mn(d)&&(m<mn(f)||mn(f)<mn(d)))return{o:true,t:d==='00:00'&&f==='24:00'?'Ouvert 24h/24':'Ouvert jusqu’à '+hh(f)+(ferie(0)?', jour férié à confirmer':'')};
+  for(const [d] of a)if(m<mn(d))return{o:false,t:'Fermé, ouvre à '+hh(d)};
+  for(let k=1;k<8;k++){const b=plages(p.h[(j+k)%7]);if(b.length)return{o:false,t:`Fermé, ouvre ${k===1?'demain':JOURS[(j+k)%7].toLowerCase()} à ${hh(b[0][0])}${ferie(k)?', jour férié à confirmer':''}`}}
+  return{o:false,t:'Fermé'}}
+
+// Statut public : vérifié avec le commerce depuis moins de 6 mois, sinon à confirmer. verifLe = AAAA-MM-JJ
+const suivi=p=>!estU(p.cat)&&p.cat!=='pratique'&&!/Sculpture|Point de vue/.test(p.type);
+const auj=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris'}).format(new Date());
+const frais=p=>{const d=Date.parse(p.verifLe||''),a=Date.parse(auj());return!!p.verifie&&d<=a&&a-d<184*864e5};
+const jourFr=d=>new Date(d).toLocaleDateString('fr-FR',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).replace(/^1 /,'1er ');
+const sur=p=>!suivi(p)||frais(p);
+const dit=(p,e)=>e.t+(sur(p)||e.t.includes('à confirmer')?'':', à confirmer');
+const statut=p=>!suivi(p)?'':frais(p)?`<p class="st o">Vérifié avec le commerce le ${esc(jourFr(p.verifLe))}</p>`:`<p class="st">À confirmer${p.tel?'. Appelez avant de vous déplacer.':' sur place.'}</p>`;
+
+// Données et filtres
+const sans=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const estU=c=>c==='parking'||c==='velo';
+function fusion(){const m=new Map(base.map(p=>[p.id,p]));for(const id in modifs)m.set(id,{...(m.get(id)||{}),...modifs[id],id});
+  const t=[...m.values()].filter(p=>CAT[p.cat]&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)).sort((a,b)=>String(a.nom).localeCompare(b.nom,'fr'));
+  L0=t.filter(p=>!p.masque);RET=t.filter(p=>p.masque)}
+function visibles(){const mots=sans($('q').value).split(/\s+/).filter(Boolean);
+  return L0.filter(p=>{
+    if(mots.length){const s=sans([p.nom,p.type,p.adresse,p.plus,CAT[p.cat][0]].join(' '));if(!mots.every(w=>s.includes(w)))return false}
+    if(estU(p.cat)?!util.has(p.cat)&&!(mots.length&&!cat):cat&&p.cat!==cat)return false;
+    if(ouv&&!estU(p.cat)&&!etat(p)?.o)return false;
+    if(gere&&aVer&&(frais(p)||estU(p.cat)))return false;
+    return true})}
+const rond=p=>`<span class="pic" style="--c:${CAT[p.cat][1]}">${ico(CAT[p.cat][2])}</span>`;
+// Parkings : nombre de places lu au début de « À savoir » (« 42 places… »), sinon « ? »
+const places=p=>(p.plus||'').match(/^(\d+) places?(?![^\W_])/)?.[1]||'';
+const pastille=(t,c='')=>L.divIcon({className:'pp'+c,html:`<span><b>P</b><em>${t}</em></span>`,iconSize:[48,28]});
+const pkS=L.layerGroup(),pkG=L.markerClusterGroup({maxClusterRadius:46,disableClusteringAtZoom:17,showCoverageOnHover:false,spiderfyOnMaxZoom:false,animate:false,iconCreateFunction:c=>pastille('',' gp')});
+let pkOn=true,pkF={};try{pkOn=localStorage.getItem('parkings')!=='0'}catch{}
+map.createPane('pk').style.zIndex=395;
+const surPk=()=>pkOn&&(!av||av==='faire');
+function rendPk(){pkG.clearLayers();const on=surPk();on?pkG.addTo(map):pkG.remove();$('pbtn').setAttribute('aria-pressed',pkOn);majPk();if(!on)return;
+  pkG.addLayers(L0.filter(p=>p.cat==='parking').map(p=>{const m=L.marker([p.lat,p.lon],{icon:icone(p,p.id===sel),title:'',alt:'Parking '+p.nom,keyboard:true,zIndexOffset:p.id===sel?2000:300});
+    m.bindTooltip(esc(p.nom)+(places(p)?'':', nombre de places à compléter'),{direction:'top',offset:[0,-14]});m.on('click',e=>poser?place(e.latlng):ouvre(p.id,false));m.lieu=p;mks[p.id]=m;return m}))}
+function majPk(){$('map').classList.toggle('pkloin',map.getZoom()<16);surPk()&&map.getZoom()>=14?pkS.addTo(map):pkS.remove()}
+map.on('zoomend',majPk);
+// Effacer les icônes : pas gardé au rechargement, pour ne pas ouvrir une carte vide
+const icones=on=>{$('map').classList.toggle('sansic',!on);$('ibtn').textContent=on?'Effacer les icônes':'Afficher les icônes'};
+$('ibtn').onclick=()=>{map.closePopup();icones($('map').classList.contains('sansic'))};
+$('pbtn').onclick=()=>{pkOn=!pkOn;try{localStorage.setItem('parkings',pkOn?1:0)}catch{}rendu()};
+// Emprises au sol : IGN BD TOPO
+fetch('parkings.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{const rd=L.svg({pane:'pk',padding:.3});for(const id in d)for(const t of d[id])pkS.addLayer(L.polygon(t,{renderer:rd,pane:'pk',interactive:false,color:'#0B7FB8',weight:2,fillColor:'#4FC3F7',fillOpacity:.55}));majPk()}).catch(()=>{});
+// Équipements mis en avant : nom au survol, couleur, dessin, contour du bâtiment (IGN BD TOPO)
+const ECO=['#E5AE0B','<path d="M12 5 1.500 10 12 15l10.500-5zM6 12.500V18q6 3.500 12 0v-5.500M22 10.500V17"/>'];
+const EQ={'decheterie-buisse':['Déchèterie de La Buisse','#4C7A1E','<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',[[[[45.31655,5.619174],[45.317219,5.619443],[45.317398,5.620023],[45.317147,5.621638],[45.316779,5.621108],[45.316258,5.621008],[45.31655,5.619174]]]]],
+'ressourcerie-buisse':['Ressourcerie','#A8480F','<path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/>',[[[[45.317783,5.621497],[45.31755,5.621542],[45.317488,5.620772],[45.317722,5.620737],[45.317783,5.621497]]]]],
+'gendarmerie':['Gendarmerie','#1B2F6B','<path d="M12 2.500l8 3v6c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10v-6zM8.500 12l2.500 2.500 4.500-5"/>',[[[[45.27809,5.648376],[45.277978,5.648446],[45.277996,5.648507],[45.278006,5.648501],[45.278028,5.648571],[45.278038,5.648565],[45.278066,5.648655],[45.27808,5.648646],[45.278089,5.648674],[45.278109,5.648736],[45.278146,5.648713],[45.278141,5.648698],[45.278175,5.648678],[45.278162,5.648629],[45.27813,5.648514],[45.278135,5.648509],[45.278118,5.648457],[45.278116,5.648449],[45.278103,5.648456],[45.278099,5.648444],[45.27811,5.648437],[45.27809,5.648376]]]]],
+'police-municipale':['Police municipale','#2F62D9','<path d="M12 2.500l8 3v6c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10v-6zM12 8v7M8.500 11.500h7"/>'],
+'eglise-romane':['Ancienne église Saint-Didier','#6A5130','<path d="M12 2v6M9.500 4.500h5M12 8l5 5v8H7v-8zM12 21v-4"/>',[[[[45.298902,5.639169],[45.298876,5.639164],[45.298877,5.639152],[45.298869,5.63915],[45.298868,5.639162],[45.298862,5.63916],[45.298861,5.639177],[45.298856,5.639175],[45.298855,5.639184],[45.298862,5.639186],[45.298856,5.639234],[45.298849,5.639231],[45.298848,5.639243],[45.298855,5.639244],[45.298849,5.639292],[45.298842,5.639291],[45.298841,5.639301],[45.298848,5.639303],[45.298843,5.639351],[45.298835,5.639349],[45.298833,5.639362],[45.298841,5.639364],[45.298835,5.639418],[45.298828,5.639415],[45.298825,5.639429],[45.298834,5.639431],[45.298826,5.63949],[45.298859,5.639497],[45.298855,5.63953],[45.298854,5.639538],[45.298857,5.639546],[45.298861,5.639553],[45.298867,5.63956],[45.298874,5.639564],[45.298882,5.639563],[45.298891,5.63956],[45.298896,5.639555],[45.298902,5.639548],[45.298905,5.639539],[45.298908,5.639526],[45.29891,5.639509],[45.29894,5.639514],[45.298945,5.639451],[45.298952,5.639453],[45.298954,5.63944],[45.298947,5.639439],[45.298953,5.639391],[45.29896,5.639392],[45.298961,5.639379],[45.298954,5.639378],[45.29896,5.639327],[45.298968,5.639329],[45.298969,5.639313],[45.298962,5.639312],[45.298967,5.639267],[45.298973,5.639268],[45.298975,5.639256],[45.298968,5.639255],[45.298975,5.639205],[45.298981,5.639207],[45.298983,5.639193],[45.298975,5.639191],[45.298973,5.639172],[45.298965,5.63917],[45.298964,5.639183],[45.298947,5.639178],[45.298931,5.639175],[45.298902,5.639169]]]]],
+'eglise-saint-didier':['Église Saint-Didier','#6A5130','<path d="M12 2v6M9.500 4.500h5M12 8l5 5v8H7v-8zM12 21v-4"/>',[[[[45.297791,5.637731],[45.297786,5.637719],[45.297778,5.637725],[45.297761,5.637685],[45.297768,5.637679],[45.297763,5.637666],[45.297755,5.637672],[45.297741,5.637637],[45.297748,5.637631],[45.297742,5.637618],[45.297744,5.637607],[45.29774,5.637597],[45.297731,5.637597],[45.297725,5.6376],[45.297721,5.63759],[45.297716,5.637593],[45.297719,5.637601],[45.297699,5.637619],[45.297664,5.63765],[45.297647,5.637663],[45.297643,5.637652],[45.297636,5.637658],[45.29764,5.637668],[45.297634,5.637672],[45.297635,5.637675],[45.297632,5.637679],[45.297631,5.637684],[45.297632,5.63769],[45.297634,5.637694],[45.297638,5.637699],[45.297644,5.637703],[45.297647,5.637713],[45.297653,5.637707],[45.29767,5.637747],[45.29766,5.637754],[45.297666,5.637767],[45.297674,5.63776],[45.29769,5.6378],[45.297682,5.637806],[45.297686,5.637818],[45.297693,5.637812],[45.297712,5.63786],[45.297704,5.637866],[45.297709,5.637878],[45.297717,5.637872],[45.297734,5.637917],[45.297703,5.637944],[45.297688,5.637943],[45.297688,5.637956],[45.297699,5.637956],[45.29773,5.638036],[45.297728,5.638048],[45.297737,5.638053],[45.297738,5.638044],[45.297785,5.63816],[45.29782,5.638205],[45.297877,5.638159],[45.297863,5.638126],[45.2979,5.638096],[45.297907,5.638099],[45.29791,5.638089],[45.297903,5.638083],[45.297908,5.638026],[45.297909,5.638026],[45.297918,5.638025],[45.297917,5.638014],[45.297906,5.638015],[45.297897,5.637993],[45.297924,5.637968],[45.297935,5.637967],[45.297935,5.637956],[45.297925,5.637954],[45.297902,5.637905],[45.297909,5.637904],[45.297909,5.637892],[45.297901,5.637893],[45.297864,5.637812],[45.297867,5.637801],[45.297858,5.637797],[45.297853,5.637816],[45.297847,5.63782],[45.297839,5.6378],[45.297817,5.637819],[45.297806,5.637792],[45.297812,5.637785],[45.297808,5.637776],[45.297801,5.637781],[45.297783,5.637737],[45.297791,5.637731]]]]],
+'eglise-saint-vincent':['Église Saint-Vincent','#6A5130','<path d="M12 2v6M9.500 4.500h5M12 8l5 5v8H7v-8zM12 21v-4"/>',[[[[45.277551,5.65081],[45.277573,5.650788],[45.277609,5.650804],[45.277623,5.650835],[45.277635,5.650824],[45.277658,5.650803],[45.277644,5.650773],[45.277652,5.650719],[45.277674,5.650702],[45.277577,5.650489],[45.277561,5.650453],[45.277556,5.650444],[45.277435,5.650549],[45.277445,5.650571],[45.277456,5.650597],[45.277462,5.650609],[45.277475,5.650638],[45.277488,5.650666],[45.277492,5.650677],[45.277512,5.650724],[45.27752,5.650739],[45.277551,5.65081]]]]],
+'piscine-bannettes':['Piscine','#0B5CAD','<path d="M2 16q2.500-2 5 0t5 0 5 0 5 0M2 20.500q2.500-2 5 0t5 0 5 0 5 0M8 13V5a2 2 0 0 1 4 0M16 13V5a2 2 0 0 1 4 0M8 8.500h8"/>',[[[[45.29838,5.62994],[45.29838,5.629898],[45.298475,5.629898],[45.298475,5.629648],[45.298506,5.629648],[45.298506,5.629637],[45.298636,5.629635],[45.298636,5.62948],[45.298636,5.629477],[45.298506,5.629477],[45.298505,5.629502],[45.298504,5.62954],[45.298474,5.629543],[45.298474,5.629506],[45.298475,5.629477],[45.298291,5.629476],[45.298291,5.629539],[45.298291,5.629897],[45.298351,5.629898],[45.298351,5.62994],[45.29838,5.62994]]]]],
+'salle-arrosoir':['Salle de l’Arrosoir','#8A2D6B','<path d="M3 21V10l9-6 9 6v11M2 21h20M9 21v-6h6v6"/>',[[[[45.291457,5.635733],[45.291546,5.635815],[45.291664,5.635563],[45.29144,5.635355],[45.291231,5.635106],[45.291095,5.635386],[45.29111,5.635402],[45.291074,5.635477],[45.291306,5.635698],[45.291457,5.635733]]]]],
+'34907063':['Mairie','#B3202E','<path d="M3 21h18M5 21V12h14v9M12 12V3l5 2-5 2M9 21v-5M15 21v-5"/>',[[[[45.292391,5.63621],[45.292439,5.636478],[45.293052,5.636265],[45.293032,5.636151],[45.293007,5.63616],[45.292998,5.636115],[45.292982,5.636121],[45.292964,5.63601],[45.292893,5.636037],[45.292882,5.635951],[45.292748,5.636086],[45.292391,5.63621]]]]],
+'cabinet-medical':['Cabinet médical','#1B7F45','<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',[[[[45.289973,5.639513],[45.290036,5.639578],[45.290131,5.639379],[45.290092,5.639341],[45.290084,5.63936],[45.289898,5.63918],[45.289868,5.639238],[45.289846,5.639217],[45.289863,5.639182],[45.289782,5.639108],[45.289847,5.638977],[45.289892,5.63902],[45.289934,5.638925],[45.289947,5.638938],[45.289963,5.638906],[45.28995,5.638894],[45.28998,5.638835],[45.29002,5.63875],[45.290025,5.638754],[45.290056,5.638693],[45.28993,5.63857],[45.2899,5.638636],[45.289906,5.638647],[45.289787,5.638895],[45.28978,5.638913],[45.28975,5.638884],[45.289694,5.639004],[45.289697,5.639011],[45.289688,5.639035],[45.289673,5.63902],[45.289623,5.63912],[45.289637,5.639132],[45.289625,5.639162],[45.289644,5.639182],[45.289789,5.63932],[45.289792,5.639316],[45.289822,5.639346],[45.289814,5.639365],[45.289853,5.639402],[45.289861,5.639386],[45.28998,5.639495],[45.289973,5.639513]]]]],
+'ecole-debelle':['Groupe scolaire Debelle',...ECO,[[[[45.298885,5.634681],[45.29888,5.634659],[45.29873,5.634743],[45.298735,5.634763],[45.298682,5.634791],[45.298659,5.634803],[45.298662,5.634813],[45.298732,5.63504],[45.298753,5.635028],[45.298807,5.634997],[45.298837,5.635098],[45.29861,5.635231],[45.29858,5.635131],[45.298662,5.635081],[45.29858,5.634805],[45.298496,5.634856],[45.298468,5.634757],[45.298696,5.634623],[45.298671,5.634539],[45.298805,5.634464],[45.298801,5.634448],[45.29891,5.634384],[45.298943,5.634498],[45.298926,5.634506],[45.298963,5.634636],[45.298904,5.63467],[45.298885,5.634681]]],[[[45.298919,5.634719],[45.29894,5.634707],[45.298986,5.634872],[45.298911,5.634914],[45.298866,5.63475],[45.298901,5.634729],[45.298919,5.634719]]],[[[45.298453,5.635195],[45.29833,5.635262],[45.298409,5.635548],[45.298243,5.635641],[45.298264,5.635683],[45.298317,5.635803],[45.298399,5.635758],[45.298533,5.635688],[45.298606,5.635418],[45.298571,5.635299],[45.298491,5.635337],[45.298453,5.635195]]]]],
+'ecole-achard':['Groupe scolaire Achard',...ECO,[[[[45.284454,5.64115],[45.284318,5.641224],[45.284347,5.641333],[45.284272,5.641374],[45.284295,5.641454],[45.284255,5.641477],[45.284306,5.64165],[45.284418,5.641589],[45.284411,5.641564],[45.284474,5.641529],[45.284484,5.641559],[45.284662,5.641463],[45.284657,5.641446],[45.28473,5.641406],[45.284654,5.64112],[45.284472,5.641219],[45.284454,5.64115]]],[[[45.283968,5.641107],[45.283949,5.641047],[45.284057,5.640987],[45.28403,5.640894],[45.284168,5.640814],[45.284212,5.640969],[45.284216,5.640982],[45.284273,5.640946],[45.28433,5.641147],[45.284194,5.641222],[45.284168,5.641129],[45.284127,5.641153],[45.284135,5.64118],[45.28401,5.641249],[45.283968,5.641107]]]]],
+'ecole-stendhal':['Groupe scolaire Stendhal',...ECO,[[[[45.277568,5.647827],[45.277065,5.648125],[45.277105,5.648277],[45.277168,5.64826],[45.277194,5.648322],[45.277285,5.648278],[45.277256,5.648181],[45.277354,5.64811],[45.277399,5.648078],[45.277434,5.648191],[45.277604,5.648092],[45.277575,5.648006],[45.277616,5.647966],[45.277568,5.647827]]],[[[45.277616,5.647966],[45.277694,5.64791],[45.277653,5.647785],[45.277568,5.647827],[45.277616,5.647966]]],[[[45.277105,5.648277],[45.277065,5.648125],[45.276994,5.648165],[45.277041,5.648309],[45.277105,5.648277]]]]],
+'ecole-stravinski':['Groupe scolaire Stravinski',...ECO,[[[[45.285119,5.647013],[45.285292,5.646918],[45.285297,5.646937],[45.285363,5.646902],[45.285344,5.646836],[45.28536,5.646828],[45.285334,5.646731],[45.285316,5.646742],[45.28529,5.646643],[45.285216,5.646685],[45.285211,5.646666],[45.285068,5.646745],[45.285096,5.646842],[45.285076,5.646853],[45.285119,5.647013]]],[[[45.284481,5.647071],[45.284525,5.647075],[45.28455,5.647061],[45.284544,5.647039],[45.284799,5.646894],[45.284803,5.646911],[45.28485,5.646883],[45.284834,5.646821],[45.284915,5.64677],[45.284886,5.646669],[45.284649,5.646806],[45.284656,5.646834],[45.284503,5.646929],[45.284294,5.646807],[45.284256,5.646938],[45.284481,5.647071]]]]]};
+const dae=p=>String(p.id).startsWith('dae-'),DP='<path d="M12 20.500C5 15.500 2.500 12 2.500 8.500a4.800 4.800 0 0 1 9.500-1.500 4.800 4.800 0 0 1 9.500 1.500c0 3.500-2.500 7-9.500 12zM13 7.500l-3 4.500h4l-3 4"/>',cherD=()=>cat==='pratique'||/defib|\bdae\b/.test(sans($('q').value));
+const majD=()=>{$('map').classList.toggle('dz',map.getZoom()>=16);$('map').classList.toggle('daq',cherD())};map.on('zoomend',majD);
+const hop=p=>String(p.id).startsWith('hop-'),HP='<path d="M7 4.500v15M17 4.500v15M7 12h10"/>';
+map.createPane('eq').style.zIndex=396;
+const eqG=L.layerGroup().addTo(map),eqR=L.svg({pane:'eq',padding:.3});
+function rendE(){eqG.clearLayers();majD();
+  for(const p of L0){const q=av==='faire'?QF.includes(p.id)&&(EQ[p.id]||[p.nom]):EQ[p.id]||((hop(p)||dae(p))&&[esc(p.nom)]);if(!q)continue;const cl=e=>{L.DomEvent.stop(e);poser?place(e.latlng):ouvre(p.id,false)};
+    if(q[3])L.polygon(q[3],{renderer:eqR,pane:'eq',color:q[1],weight:3,fillColor:q[1],fillOpacity:.4}).on('click',cl).addTo(eqG);
+    const m=L.marker([p.lat,p.lon],{icon:icone(p,p.id===sel),title:'',alt:p.nom,keyboard:true,zIndexOffset:p.id===sel?2000:dae(p)?700:900}).bindTooltip(q[0],{direction:'top',offset:[0,-11]}).on('click',cl).addTo(eqG);m.lieu=p;mks[p.id]=m}}
+function icone(p,s){if(dae(p))return L.divIcon({className:'eq da'+(s?' sel':''),html:`<i style="background:#00843D">${ico(DP)}</i>`,iconSize:[24,24]});if(av==='faire'&&QF.includes(p.id))return L.divIcon({className:'nf'+(s?' sel':''),html:nfi(p.id),iconSize:[30,30]});if(hop(p))return L.divIcon({className:'eq hp'+(s?' sel':''),html:`<i style="background:${/urgences/.test(p.type)?'#C8102E':'#1F5FA8'}">${ico(HP)}</i>`,iconSize:[24,24]});
+  const q=EQ[p.id];if(q)return L.divIcon({className:'eq'+(s?' sel':''),html:`<i style="background:${q[1]}${q[1]===ECO[0]?';color:#0E2A33':''}">${ico(q[2])}</i>`,iconSize:[24,24]});if(p.cat==='parking')return pastille(places(p)||'?',s?' sel':'');const n=s?40:30;return L.divIcon({className:'mk c-'+p.cat+(estU(p.cat)?' pk':'')+(s?' sel':''),html:ico(CAT[p.cat][2]),iconSize:[n,n]})}
+function chips(){
+  $('chips').innerHTML=`<button type="button" data-o aria-pressed="${ouv}">Ouvert maintenant</button>`+
+  `<button type="button" data-c="" aria-pressed="${!cat}">Tout</button>`+
+  Object.entries(CAT).map(([k,c])=>`<button type="button" ${estU(k)?'data-u':'data-c'}="${k}" style="--c:light-dark(${c[1]},color-mix(in srgb,${c[1]} 45%,white))" aria-pressed="${estU(k)?util.has(k):cat===k}">${ico(c[2])}${c[0]}</button>`).join('')}
+function rendu(){
+  const v=av?lieuxVelo():visibles().filter(p=>!dae(p)||cherD());grp.clearLayers();mks={};
+  if(sel&&!v.some(p=>p.id===sel)){const p=L0.find(p=>p.id===sel);if(p)v.push(p)}
+  rendPk();rendE();grp.addLayers(v.filter(p=>!EQ[p.id]&&!hop(p)&&!dae(p)&&!(surPk()&&p.cat==='parking')).map(p=>{const m=L.marker([p.lat,p.lon],{icon:icone(p,p.id===sel),title:'',alt:p.nom,keyboard:true,zIndexOffset:p.id===sel?2000:estU(p.cat)?-200:0});
+    m.bindTooltip(esc(p.nom),{direction:'top',offset:[0,-14]});m.on('click',e=>poser?place(e.latlng):ouvre(p.id,false));m.lieu=p;mks[p.id]=m;return m}));
+  const nb=v.length;$('info').textContent=nb?`${nb} lieu${nb>1?'x':''}`:'';
+  $('list').innerHTML=v.map(p=>{const e=etat(p);return`<li><button type="button"${p.photo?' class="ph"':''} data-id="${esc(p.id)}">${p.photo?`<img class="vig" src="${esc(urlPhoto(p.photo))}" alt="" loading="lazy">`:rond(p)}<span><span class="n">${esc(p.nom)}</span><span class="t">${esc(p.type)}${estU(p.cat)?' · '+esc(p.plus):p.adresse?' · '+esc(p.adresse):''}</span>${e?`<span class="t${e.o&&sur(p)?' o':''}">${esc(dit(p,e))}</span>`:''}${gere&&!estU(p.cat)?`<span class="t">${frais(p)?'Vérifiée':'À vérifier'}</span>`:''}</span></button></li>`}).join('')||
+  `<li class="vide">Aucun lieu ne correspond. ${ouv?'Les fiches sans horaires n’apparaissent pas avec « Ouvert maintenant ».':cat?`Vous cherchez dans « ${CAT[cat][0]} ». Choisissez « Tout » pour chercher partout.`:'Essayez un autre mot ou choisissez « Tout ».'}</li>`;
+  if(gere&&ret)retires();
+  gestion()}
+function retires(){const n=RET.length;$('info').textContent=n?`${n} lieu${n>1?'x':''} retiré${n>1?'s':''} de la carte`:'';
+  $('list').innerHTML=RET.map(p=>`<li class="ret">${rond(p)}<span><span class="n">${esc(p.nom)}</span><span class="t">${esc(p.type)}${p.adresse?' · '+esc(p.adresse):''}</span></span><button type="button" class="btn" data-r="${esc(p.id)}" aria-label="Remettre ${esc(p.nom)} sur la carte">Remettre</button></li>`).join('')||'<li class="vide">Aucun lieu retiré.</li>'}
+const dist=(a,b)=>map.distance([a.lat,a.lon],[b.lat,b.lon]);
+const proche=(p,c)=>L0.filter(x=>x.cat===c).map(x=>[x,dist(p,x)]).sort((a,b)=>a[1]-b[1])[0];
+const metres=d=>d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
+
+// Panneau : liste, fiche ou formulaire
+function vue(n){if(n==='list'&&av)n='arrive';for(const i of['list','fiche','form','arrive'])$(i).hidden=i!==n;if(n==='arrive')panneauVelo();$('info').hidden=n!=='list';for(const i of['chips','q'])$(i).hidden=n!=='list'||gere&&ret;gestion()}
+function ouvre(id,centre=true){
+  const p=L0.find(x=>x.id===id);if(!p)return;const av=L0.find(x=>x.id===sel);sel=id;edit=null;
+  if($('app').classList.contains('carte'))bascule(false);
+  if(mks[id]&&mks[id].lieu===p){if(av&&mks[av.id])mks[av.id].setIcon(icone(av,false)).setZIndexOffset(0);mks[id].setIcon(icone(p,true)).setZIndexOffset(2000)}else rendu();
+  fiche(p);vue('fiche');$('fiche').scrollTop=0;
+  const lo=hop(p)||/-buisse$/.test(p.id),hz=lo?15:18,z=lo?Math.min(17,Math.max(map.getZoom(),15)):Math.max(map.getZoom(),18);if(centre||map.getZoom()<hz)map.setView([p.lat,p.lon],z);
+  try{history.replaceState(null,'','#lieu-'+id)}catch{}}
+function ferme(){oublie();sel=null;edit=null;poser=null;$('pose').hidden=true;rendu();vue('list');try{history.replaceState(null,'',location.pathname)}catch{}}
+function fiche(p){fiche0(p);$('fiche').insertAdjacentHTML('beforeend','<p class="sig"><button type="button" class="btn" data-sig>Signaler une erreur</button></p>')}
+function fiche0(p){
+  const e=etat(p),lien=/^https:\/\//.test(p.web||'')?p.web:'',tel=String(p.tel||''),{j}=mtn();
+  const itin=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}${av&&av!=='faire'?'&travelmode=bicycling':''}`;
+  const pk=!estU(p.cat)&&!hop(p)&&!dae(p)&&proche(p,'parking'),vl=!estU(p.cat)&&!hop(p)&&!dae(p)&&proche(p,'velo');
+  const l=(a,b)=>b?`<div><dt>${a}</dt><dd>${b}</dd></div>`:'';
+  const pr=x=>x&&x[1]<800?`${esc(x[0].nom)}, à ${metres(x[1])}<br><span class="t">${esc(x[0].plus)}</span>`:'';
+  $('fiche').innerHTML=`<button type="button" class="btn" data-a="retour">Retour à la liste</button>
+  ${p.photo?`<img class="photo" src="${esc(urlPhoto(p.photo))}" alt="Photo : ${esc(p.nom)}">`:''}
+  <h2>${esc(p.nom)}</h2><span class="t">${esc(p.type)}</span>${e?`<span class="${e.o&&sur(p)?'o':'t'}">${esc(dit(p,e))}</span>`:''}
+  <div class="acts"><a class="btn main" href="${itin}" target="_blank" rel="noopener">Itinéraire</a>${tel?`<a class="btn" href="tel:${esc(tel.replace(/[^\d+]/g,''))}">Appeler</a>`:''}${lien?`<a class="btn" href="${esc(lien)}" target="_blank" rel="noopener">Site web</a>`:''}${gere?'<button type="button" class="btn" data-a="modif">Modifier</button>':''}</div>
+  ${p.pres?`<p class="pres">${esc(p.pres)}</p>`:''}
+  ${gere&&!estU(p.cat)&&!(p.photo&&p.pres)?`<p class="aide">${p.photo?'Présentation':p.pres?'Photo':'Photo et présentation'} à compléter.</p>`:''}
+  <dl>${p.cat==='parking'?l('Places',places(p)||'À compléter'):''}${l('Adresse',esc(p.adresse))}${l('Téléphone',esc(tel))}${l('À savoir',esc(p.plus))}${l('Paiement',esc(p.paiement))}${l('Parking',pr(pk))}${l('Vélo',pr(vl))}</dl>
+  ${p.h?`<h3>Horaires</h3>${JOURS.map((n,i)=>`<div class="jour${i===j?' auj':''}"><span>${n}</span><span>${p.h[i]?plages(p.h[i]).map(([a,b])=>a==='00:00'&&b==='24:00'?'24h/24':hh(a)+' à '+hh(b)).join(', '):'Fermé'}</span></div>`).join('')}<p class="aide">Hors jours fériés et congés.</p>`:estU(p.cat)||p.cat==='pratique'||/Sculpture|Point de vue/.test(p.type)?'':'<p class="aide">Horaires à compléter.</p>'}
+  ${statut(p)}
+  ${gere&&!estU(p.cat)?`<p class="aide">${frais(p)?'Fiche vérifiée.':'Fiche à vérifier.'}</p>`:''}`;
+  const im=$('fiche').querySelector('.photo');if(im)im.onerror=()=>im.remove()}
+$('fiche').onclick=e=>{const a=e.target.dataset.a;if(a==='retour')ferme();if(a==='modif')formu(L0.find(p=>p.id===sel))};
+$('list').onclick=e=>{const b=e.target.closest('button');if(b)b.dataset.r?remet(b.dataset.r,b):ouvre(b.dataset.id)};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;icones(true);const d=b.dataset;
+  if('o'in d)ouv=!ouv;else if('u'in d)util.has(d.u)?util.delete(d.u):util.add(d.u);else cat=cat===d.c?'':d.c;
+  const x=$('chips').scrollLeft;chips();$('chips').scrollLeft=x;rendu();$('list').scrollTop=0};
+$('q').oninput=()=>{rendu();$('list').scrollTop=0};
+// Téléphone : trois positions du panneau, 'carte' (réduit), '' (moitié), 'plein'
+const petit=()=>innerWidth<=760;let posP='';
+function panneau(e){posP=e;const a=$('app').classList;a.toggle('carte',e==='carte');a.toggle('plein',e==='plein');$('bascule').textContent=e==='carte'?'Liste':'Carte';$('bascule').setAttribute('aria-expanded',e!=='carte');$('poignee').setAttribute('aria-label',e==='plein'?'Réduire la liste':'Agrandir la liste')}
+function bascule(c){panneau(c?'carte':'')}
+panneau('');
+$('poignee').onclick=()=>panneau(posP===''?'plein':'');
+$('q').addEventListener('focus',()=>{if(petit())panneau('plein')});
+{const P=$('panel'),A=$('app');let g=null;
+  P.addEventListener('touchstart',e=>{g=null;if(!petit()||e.touches.length>1||e.target.closest('textarea,select'))return;
+    const t=e.touches[0];g={x:t.clientX,y:t.clientY,h:P.offsetHeight,z:e.target.closest('#list,#arrive,#fiche,#form,#gestion'),pts:[[e.timeStamp,t.clientY]]}},{passive:true});
+  P.addEventListener('touchmove',e=>{if(!g)return;if(e.touches.length>1)return fin(true);
+    const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
+    if(!g.on){if(Math.hypot(dx,dy)<4)return;
+      // le doigt fait défiler la liste, sauf s'il reste de la place à prendre en haut, ou si la liste est déjà tout en haut
+      if(Math.abs(dx)>Math.abs(dy)||!e.cancelable||(dy<0?posP==='plein':g.z&&g.z.scrollTop>0)){g=null;return}
+      g.on=true;A.classList.add('glisse')}
+    e.preventDefault();P.style.height=Math.max(82,Math.min(A.clientHeight,g.h-dy))+'px';g.pts.push([e.timeStamp,t.clientY]);if(g.pts.length>6)g.pts.shift()},{passive:false});
+  // au lâcher : position la plus proche, en tenant compte de l'élan
+  const fin=stop=>{if(!g)return;const o=g;g=null;if(!o.on)return;const H=A.clientHeight,a=o.pts[0],b=o.pts[o.pts.length-1],h=P.offsetHeight,v=stop===true?0:(b[1]-a[1])/Math.max(1,b[0]-a[0]),w=h-v*250;
+    let c=[['carte',82],['',H*.54],['plein',H]].sort((x,y)=>Math.abs(x[1]-w)-Math.abs(y[1]-w))[0][0];
+    // un petit geste net suffit pour passer à la position suivante
+    const S=['carte','','plein'],i=S.indexOf(posP),d=o.h-h;if(c===posP&&Math.abs(d)>40&&stop!==true)c=S[Math.max(0,Math.min(2,i+(d<0?1:-1)))];
+    A.classList.remove('glisse');panneau(c);P.offsetHeight;P.style.height=''};
+  P.addEventListener('touchend',fin);P.addEventListener('touchcancel',()=>fin(true))}
+$('bascule').onclick=()=>bascule(!$('app').classList.contains('carte'));
+
+// Signaler une erreur : la base n'est pas servie aux visiteurs non connectés, donc on prépare un e-mail
+const SIG_MAIL='lucas.lacoste@ville-voreppe.fr',SIG_PAGE=location.href.split(/[?#]/)[0];
+let sig=null;
+const sigTypes=p=>estU(p.cat)?['Mauvais emplacement','N’existe plus','Informations fausses','Autre']:['Horaires','Adresse ou emplacement','Téléphone ou site web','Fermé définitivement','Autre'];
+function sigTexte(){const p=sig.p;return['Bonjour,','','Je signale une erreur sur la carte de Voreppe.','','Lieu : '+p.nom,p.adresse&&'Adresse affichée : '+p.adresse,'Repère : '+p.id,'Carte : '+SIG_PAGE+'#lieu-'+p.id,sig.t&&'Problème : '+sig.t,sig.d.trim()&&'Précisions : '+sig.d.trim()].filter(x=>x||x==='').join('\n')}
+function sigMaj(){$('siga').href='mailto:'+SIG_MAIL+'?subject='+encodeURIComponent('Carte de Voreppe, erreur : '+sig.p.nom)+'&body='+encodeURIComponent(sigTexte().replace(/\n/g,'\r\n'));$('sigdit').textContent=''}
+function signale(p,t='',d=''){if(!p)return;sig={p,t,d};
+  $('sig').innerHTML=`<h2 id="sigt">Signaler une erreur</h2><p>${esc(p.nom)}</p>
+  ${SIG_MAIL.endsWith('@example.com')?'<p class="ex">Essai : adresse d’exemple, personne ne reçoit ce message.</p>':''}
+  <fieldset><legend>Qu’est-ce qui est faux ?</legend><div class="ch">${sigTypes(p).map(x=>`<label><input type="radio" name="sigr" value="${esc(x)}"${x===t?' checked':''}>${esc(x)}</label>`).join('')}</div></fieldset>
+  <label class="lab" for="sigd">Quelle est la bonne information ?</label><textarea id="sigd" maxlength="500" placeholder="Exemple : fermé le lundi depuis septembre">${esc(d)}</textarea>
+  <div class="acts"><a class="btn main" id="siga">Préparer l’e-mail</a><button type="button" class="btn" data-s="msg">Copier le message</button><button type="button" class="btn" data-s="non">Fermer</button></div>
+  <p id="sigdit" role="status"></p>
+  <p class="aide">Votre messagerie s’ouvre avec le message prêt. C’est vous qui l’envoyez. Rien ne s’ouvre ? Copiez le message et envoyez-le à <span class="ad">${esc(SIG_MAIL)}</span></p>`;
+  sigMaj();if(!$('sig').open)$('sig').showModal()}
+$('fiche').addEventListener('click',e=>{if('sig'in e.target.dataset)signale(L0.find(p=>p.id===sel))});
+$('sig').addEventListener('input',e=>{if(e.target.name==='sigr')sig.t=e.target.value;if(e.target.id==='sigd')sig.d=e.target.value;sigMaj()});
+$('sig').addEventListener('close',()=>{sig=null});
+$('sig').addEventListener('click',async e=>{const b=e.target,a=b.dataset.s;
+  if(a==='non')return $('sig').close();
+  if(b.id!=='siga'&&a!=='msg')return;
+  if(!sig.t&&!sig.d.trim()){e.preventDefault();$('sigdit').textContent='Choisissez ce qui est faux ou écrivez une précision.';return}
+  if(a==='msg'){let ok=true;const t=sigTexte();try{await navigator.clipboard.writeText(t)}catch{ok=false}
+    if(!sig)return;if(ok)$('sigdit').textContent='Message copié. Collez-le dans un e-mail.';
+    else{$('sigdit').textContent='Copie bloquée par le navigateur. Sélectionnez ce texte :';let z=$('sigc');if(!z){z=document.createElement('textarea');z.id='sigc';z.readOnly=true;z.setAttribute('aria-label','Message à copier');$('sigdit').after(z)}z.value=t;z.select()}}});
+
+// Gestion : vérifier, corriger, ajouter
+$('gerer').onclick=()=>{gere=!gere;$('gerer').setAttribute('aria-pressed',gere);$('gerer').textContent=gere?'Terminer':'Gérer';if(!gere)aVer=ret=false;if(edit)ferme();rendu();if(sel)fiche(L0.find(p=>p.id===sel));else vue('list')};
+function gestion(){const g=$('gestion');g.hidden=!gere||!!av||!$('form').hidden||!$('fiche').hidden;if(g.hidden)return;
+  const t=L0.filter(p=>!estU(p.cat)),n=t.filter(frais).length;
+  g.innerHTML=`<p><b>${n} fiche${n>1?'s':''} vérifiée${n>1?'s':''}</b> sur ${t.length}</p><div class="barre"><i style="width:${t.length?n/t.length*100:0}%"></i></div><div class="r"><button type="button" class="btn main" data-g="plus">Ajouter un lieu</button><button type="button" class="btn" data-g="ver" aria-pressed="${aVer}">${aVer?'Voir toutes les fiches':'Voir les fiches à vérifier'}</button>${RET.length||ret?`<button type="button" class="btn" data-g="ret" aria-pressed="${ret}">${ret?'Revenir aux fiches':`Lieux retirés (${RET.length})`}</button>`:''}</div>`}
+$('gestion').onclick=e=>{const g=e.target.dataset.g;if(g==='ver'){aVer=!aVer;ret=false;rendu();vue('list')}
+  if(g==='ret'){ret=!ret;rendu();vue('list');$('list').scrollTop=0}
+  if(g==='plus')vise(ll=>formu({id:'n'+Date.now().toString(36),cat:'boutique',nom:'',type:'',adresse:'',tel:'',web:'',plus:'',paiement:'',h:null,lat:ll.lat,lon:ll.lng,neuf:true}))};
+function vise(f){poser=f;$('pose').hidden=false;$('app').classList.add('vise');if(innerWidth<=760)bascule(true)}
+function finVise(){poser=null;$('pose').hidden=true;$('app').classList.remove('vise');bascule(false)}
+$('annule').onclick=finVise;
+function place(ll){const f=poser;finVise();f(ll)}
+map.on('click',e=>poser&&place(e.latlng));
+const champ=(i,n,v,x='')=>`<label for="${i}">${n}<input id="${i}" value="${esc(v)}" ${x}></label>`;
+// Photo réduite avant envoi : plus légère, et sans les données GPS du téléphone
+async function reduit(f){const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');
+  c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);b.close();
+  return new Promise((ok,non)=>c.toBlob(y=>y?ok(y):non(Error('image')),'image/jpeg',.85))}
+function oublie(){if(neuve)URL.revokeObjectURL(neuve.url);neuve=null}
+function apercu(){const u=neuve?neuve.url:edit.photo?urlPhoto(edit.photo):'';
+  $('f-ap').innerHTML=u?`<img src="${esc(u)}" alt="Aperçu de la photo">`:'<p class="aide">Aucune photo pour le moment.</p>';
+  $('f-ph').textContent=u?'Changer la photo':'Choisir une photo';$('f-phx').hidden=!u;$('f-acc').hidden=!neuve}
+function formu(p,vals){oublie();edit={...p};
+  $('form').innerHTML=`<h2>${p.neuf?'Nouveau lieu':'Modifier la fiche'}</h2>
+  ${champ('f-nom','Nom',p.nom,'maxlength="90"')}
+  <label for="f-cat">Catégorie<select id="f-cat">${Object.entries(CAT).map(([k,c])=>`<option value="${k}"${k===p.cat?' selected':''}>${c[0]}</option>`).join('')}</select></label>
+  ${champ('f-type','Activité',p.type,'maxlength="80" placeholder="Boulangerie, plombier…"')}
+  <fieldset><legend>Photo</legend><div id="f-ap"></div>
+  <div class="acts"><button type="button" class="btn" id="f-ph">Choisir une photo</button><button type="button" class="btn" id="f-phx">Retirer la photo</button></div>
+  <input type="file" id="f-fichier" accept="image/*" aria-label="Fichier photo" hidden><p class="aide" id="f-phm" role="status"></p>
+  <label class="coche" for="f-droit" id="f-acc" hidden><input type="checkbox" id="f-droit">J'ai l'accord pour publier cette photo</label></fieldset>
+  <label for="f-pres">Présentation<textarea id="f-pres" rows="5" maxlength="400" placeholder="Ce que tu proposes, ce qui te distingue, depuis quand tu es là.">${esc(p.pres)}</textarea></label>
+  <p class="aide">Deux ou trois phrases, 400 caractères au maximum.</p>
+  ${champ('f-adresse','Adresse',p.adresse,'maxlength="140"')}
+  <p><button type="button" class="btn" id="f-pos">Déplacer sur la carte</button> <span class="aide" id="f-ll"></span></p>
+  ${champ('f-tel','Téléphone',p.tel,'maxlength="30" inputmode="tel"')}
+  ${champ('f-web','Site web',p.web,'maxlength="300" placeholder="https://"')}
+  ${champ('f-paiement','Paiement',p.paiement,'maxlength="140" placeholder="Carte, espèces, titres-restaurant"')}
+  ${champ('f-plus','À savoir',p.plus,'maxlength="200" placeholder="Terrasse, accès en fauteuil…"')}
+  <fieldset><legend>Horaires</legend><p class="aide">Écris 08:30-12:00, 14:00-19:00. Si ça ferme après minuit, écris 18:00-02:00 sur le jour d'ouverture. Laisse un jour vide s'il est fermé. Laisse tout vide si tu ne sais pas.</p>
+  ${JOURS.map((n,i)=>`<div class="hj"><span>${n}</span><input id="f-h${i}" aria-label="Horaires du ${n.toLowerCase()}" value="${esc((p.h?.[i]||'').replace(/,\s*/g,', '))}"></div>`).join('')}
+  <p><button type="button" class="btn" id="f-copie">Copier lundi jusqu'à vendredi</button></p></fieldset>
+  <label class="coche" for="f-ok"><input type="checkbox" id="f-ok"${p.verifie?' checked':''}>Informations vérifiées avec le commerçant</label>
+  <label for="f-le">Vérifié le<input type="date" id="f-le" value="${esc(p.verifLe)}" max="${auj()}"></label>
+  <p id="msg" role="alert"></p>
+  <div class="acts"><button type="submit" class="btn main" id="f-save">Enregistrer</button><button type="button" class="btn" id="f-non">Annuler</button>${p.neuf?'':'<button type="button" class="btn warn" id="f-sup">Retirer de la carte</button>'}</div>`;
+  if(vals)for(const i in vals){const x=$(i);if(x)x.type==='checkbox'?x.checked=vals[i]:x.value=vals[i]}
+  $('f-pos').onclick=()=>vise(ll=>{edit.lat=ll.lat;edit.lon=ll.lng;$('f-ll').textContent='Nouvelle position prise en compte.'});
+  apercu();
+  $('f-ph').onclick=()=>{if(assets)$('f-fichier').click();else $('f-phm').textContent='L’envoi de photos n’est pas disponible ici. Recharge la page, puis réessaie.'};
+  $('f-phx').onclick=()=>{oublie();edit.photo='';$('f-phm').textContent='';apercu()};
+  $('f-fichier').onchange=async e=>{const f=e.target.files[0],pour=edit;e.target.value='';if(!f)return;$('f-phm').textContent='Préparation de la photo…';
+    try{const b=await reduit(f);if(edit!==pour)return;oublie();neuve={blob:b,url:URL.createObjectURL(b)};$('f-droit').checked=false;$('f-phm').textContent='';apercu()}
+    catch{if(edit===pour)$('f-phm').textContent='Cette image ne peut pas être lue. Essaie avec un fichier JPEG ou PNG.'}};
+  $('f-copie').onclick=()=>{for(let i=1;i<5;i++)$('f-h'+i).value=$('f-h0').value};
+  $('f-ok').onchange=e=>{if(e.target.checked)$('f-le').value=auj()};
+  $('f-non').onclick=()=>p.neuf?ferme():ouvre(p.id,false);
+  if(!p.neuf)$('f-sup').onclick=e=>{const b=e.currentTarget;if(b.dataset.s)enregistre({masque:true});else{b.dataset.s=1;b.textContent='Confirmer le retrait'}};
+  vue('form');$('form').scrollTop=0}
+const lus=()=>Object.fromEntries([...$('form').querySelectorAll('input:not([type=file]),select,textarea')].map(x=>[x.id,x.type==='checkbox'?x.checked:x.value]));
+$('form').onsubmit=e=>{e.preventDefault();const v=i=>$('f-'+i).value.trim(),dit=t=>$('msg').textContent=t;
+  if(!v('nom'))return dit('Il manque le nom.');
+  if(v('web')&&!/^https:\/\//.test(v('web')))return dit('Le site web doit commencer par https://');
+  if($('f-ok').checked&&!(v('le')&&v('le')<=auj()))return dit('Indique la date de vérification, aujourd’hui au plus tard.');
+  const h=JOURS.map((_,i)=>v('h'+i).replace(/\s/g,'').replace(/(\d{1,2})h(\d{2})?/gi,(_,a,b)=>a.padStart(2,'0')+':'+(b||'00')).replace(/-00:00/g,'-24:00'));
+  for(let i=0;i<7;i++)for(const x of h[i]?h[i].split(','):[])if(!/^([01]\d|2[0-3]):[0-5]\d-(([01]\d|2[0-3]):[0-5]\d|24:00)$/.test(x)||mn(x.slice(0,5))===mn(x.slice(6))||mn(x.slice(6))<mn(x.slice(0,5))&&mn(x.slice(6))>480)return dit(`Horaires du ${JOURS[i].toLowerCase()} illisibles. Exemple : 08:30-12:00, 14:00-19:00. Après minuit, 8h au plus tard : 18:00-02:00`);
+  if(neuve&&!$('f-droit').checked)return dit('Coche la case qui confirme l’accord pour la photo.');
+  enregistre({nom:v('nom'),pres:v('pres'),photo:edit.photo||'',cat:v('cat'),type:v('type'),adresse:v('adresse'),tel:v('tel'),web:v('web'),paiement:v('paiement'),plus:v('plus'),h:h.some(Boolean)?h:null,verifie:$('f-ok').checked,verifLe:$('f-ok').checked?v('le'):'',lat:edit.lat,lon:edit.lon,masque:false})};
+async function enregistre(d){const id=edit.id,b=$('f-save');b.disabled=true;$('msg').textContent='Enregistrement…';
+  let envoi='';const avant=modifs[id]?.photo;
+  try{if(!db)throw 0;if(neuve&&!d.masque)d.photo=envoi=(await assets.upload(neuve.blob)).id;
+    const n={...(modifs[id]||{}),...d,maj:new Date().toISOString()};await db.doc('fiches/'+id).set(n);modifs[id]=n;fusion();oublie();
+    if(avant&&avant!==n.photo)assets?.delete(avant).catch(()=>{});d.masque?ferme():ouvre(id,false)}
+  catch{if(envoi)assets.delete(envoi).catch(()=>{});b.disabled=false;$('msg').textContent='Rien n’a été enregistré. Vérifie ta connexion et tes droits de modification, puis réessaie.'}}
+// Remettre sur la carte un lieu retiré, avec sa fiche telle qu'elle était
+async function remet(id,b){b.disabled=true;b.textContent='Un instant…';
+  try{if(!db)throw 0;const n={...(modifs[id]||{}),masque:false,maj:new Date().toISOString()};await db.doc('fiches/'+id).set(n);modifs[id]=n;fusion();if(!RET.length)ret=false;rendu();ouvre(id)}
+  catch{b.disabled=false;b.textContent='Remettre';$('info').textContent='Le lieu n’a pas été remis. Vérifie ta connexion et tes droits de modification, puis réessaie.'}}
+
+// Mode « J'arrive à vélo ». velo.json : trajets calculés par Mobilités M (voir construire.py)
+let av='',dv='',VD=null;
+map.createPane('trajet').style.zIndex=460;map.getPane('trajet').style.pointerEvents='none';
+const trajet=L.layerGroup().addTo(map),kmFr=x=>String(x).replace('.',',')+' km',duree=k=>{const m=Math.round(k*4/5)*5||5;return m<60?m+' min':(m/60|0)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'')};
+const gmaps=(a,b)=>`<a class="btn main" href="https://www.google.com/maps/dir/?api=1&destination=${a},${b}&travelmode=bicycling" target="_blank" rel="noopener">`;
+const GV=[['Garer son vélo',p=>p.cat==='velo',4],['Réparer',p=>p.cat==='auto'&&/v[ée]lo/i.test(p.type),4],['Toilettes',p=>/^toilettes/i.test(p.type),3],['Manger et boire',p=>p.cat==='manger',6],['Boulangeries et alimentation',p=>p.cat==='bouche',5]];
+const loinB=p=>map.distance([p.lat,p.lon],VD.bourg),plusV=new Set();
+const pres=(f,max=1500)=>L0.filter(p=>f(p)&&loinB(p)<max).sort((a,b)=>loinB(a)-loinB(b));
+function lieuxVelo(){if(av==='faire')return[];return av==='destinations'?[]:GV.flatMap(g=>pres(g[1]))}
+const durM=m=>m<60?m+' min':(m/60|0)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');
+// Profil : altitudes régulièrement espacées (IGN RGE ALTI), dessinées dans le panneau et reliées à la carte
+map.createPane('tclic').style.zIndex=461;const rClic=L.svg({pane:'tclic',padding:.3});let trLL=[],trCum=[],trPt=null;
+const PW=330,PH=150,PX=40,PR=8,PT=12,PB=24;
+const profX=d=>{const lo=Math.min(...d.z),hi=Math.max(...d.z),e=Math.max(100,hi-lo),pas=[25,50,100,200,500].find(p=>e/p<=4),a=Math.floor(lo/pas)*pas,b=Math.max(a+Math.ceil(100/pas)*pas,Math.ceil(hi/pas)*pas);
+  return{a,b,pas,x:i=>PX+(PW-PX-PR)*i/(d.z.length-1),y:z=>PT+(PH-PT-PB)*(1-(z-a)/(b-a))}};
+function profil(d){if(!d.z)return'';const g=profX(d),pts=d.z.map((z,i)=>g.x(i).toFixed(1)+' '+g.y(z).toFixed(1)),hi=Math.max(...d.z);let gr='';
+  for(let v=g.a;v<=g.b;v+=g.pas)gr+=`<line x1="${PX}" x2="${PW-PR}" y1="${g.y(v)}" y2="${g.y(v)}"/><text x="${PX-6}" y="${g.y(v)+4}" text-anchor="end">${v}</text>`;
+  const pk=[1,2,5,10].find(p=>d.km/p<=6);let ax='';for(let k=0;k<=d.km;k+=pk)ax+=`<text x="${PX+(PW-PX-PR)*k/d.km}" y="${PH-6}" text-anchor="middle">${k}</text>`;
+  return`<figure class="prof"><figcaption>Altitude en mètres, distance en km</figcaption><p class="lu" aria-live="polite">De ${d.z[0]} à ${d.z[d.z.length-1]} m, point haut ${hi} m</p><svg viewBox="0 0 ${PW} ${PH}" tabindex="0" role="img" aria-label="Profil d’altitude : départ ${d.z[0]} m, point haut ${hi} m, arrivée ${d.z[d.z.length-1]} m. Flèches gauche et droite pour parcourir."><g class="pgr">${gr}${ax}</g><path class="ai" d="M${pts.join('L')}L${PW-PR} ${PH-PB}L${PX} ${PH-PB}Z"/><path class="li" d="M${pts.join('L')}"/><g class="cu" hidden><line y1="${PT}" y2="${PH-PB}"/><circle r="5"/></g></svg></figure>`}
+const profD=()=>av==='belle-via'?VD.acces:av==='destinations'?VD.dest.find(d=>d.id===dv):null;let profI=0;
+function profVa(i){const d=profD(),f=$('arrive').querySelector('.prof');if(!d||!f)return;const n=d.z.length-1;i=profI=Math.max(0,Math.min(n,Math.round(i)));
+  const g=profX(d),c=f.querySelector('.cu');c.removeAttribute('hidden');c.querySelector('line').setAttribute('x1',g.x(i));c.querySelector('line').setAttribute('x2',g.x(i));c.querySelector('circle').setAttribute('cx',g.x(i));c.querySelector('circle').setAttribute('cy',g.y(d.z[i]));
+  f.querySelector('.lu').textContent=`À ${kmFr((d.km*i/n).toFixed(1))} : ${d.z[i]} m d’altitude`;
+  if(!trLL.length)return;const but=trCum[trCum.length-1]*i/n;let k=trCum.findIndex(x=>x>=but);if(k<1)k=1;const t=(but-trCum[k-1])/((trCum[k]-trCum[k-1])||1),p=[0,1].map(j=>trLL[k-1][j]+(trLL[k][j]-trLL[k-1][j])*t);
+  if(trPt&&trajet.hasLayer(trPt))trPt.setLatLng(p);else trPt=L.circleMarker(p,{renderer:rClic,pane:'tclic',radius:7,color:'#0E2A33',weight:3,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(trajet)}
+const profP=e=>{const v=e.target.closest('.prof svg');if(!v||e.type==='pointermove'&&e.pointerType!=='mouse'&&!e.buttons)return;const b=v.getBoundingClientRect(),d=profD();if(d)profVa(((e.clientX-b.left)/b.width*PW-PX)/(PW-PX-PR)*(d.z.length-1))};
+$('arrive').addEventListener('pointermove',profP);$('arrive').addEventListener('pointerdown',profP);
+$('arrive').addEventListener('keydown',e=>{if(!e.target.closest('.prof svg'))return;const p={ArrowLeft:-1,ArrowRight:1}[e.key];if(p){e.preventDefault();profVa(profI+p*3)}});
+function trClic(ll){trLL=ll;trCum=[0];for(let i=1;i<ll.length;i++)trCum.push(trCum[i-1]+map.distance(ll[i-1],ll[i]));trPt=null;
+  trajet.addLayer(L.polyline(ll,{renderer:rClic,pane:'tclic',weight:26,opacity:0}).on('click',e=>{L.DomEvent.stop(e);const d=profD();if(!d)return;if(petit()&&posP==='carte')panneau('');
+    let m=1e9,k=0;ll.forEach((p,i)=>{const q=map.distance(p,e.latlng);if(q<m){m=q;k=i}});profVa(trCum[k]/trCum[trCum.length-1]*(d.z.length-1));$('arrive').querySelector('.prof')?.scrollIntoView({block:'nearest'})}))}
+const pentes=x=>`Monte d’environ ${x.monte} m à l’aller, ${x.retour} m au retour.`.replace('Monte d’environ 0 m à l’aller, ','Pas de montée marquée à l’aller, environ ').replace(', 0 m au retour',', rien au retour');
+function traceV(x,fin,nom){trajet.clearLayers();if(!x)return;
+  let a=45e5,b=55e4;const ll=x.t.split(',').map(q=>{const [y,z]=q.split(' ');a+=+y;b+=+z;return[a/1e5,b/1e5]});
+  for(const [c,w] of[['#0E2A33',11],['#F08A3C',6]])trajet.addLayer(L.polyline(ll,{pane:'trajet',color:c,weight:w,lineJoin:'round',lineCap:'round',interactive:false}));
+  trClic(ll);
+  const pt=(p,t,d)=>trajet.addLayer(L.marker(p,{interactive:false,keyboard:false,zIndexOffset:1800,icon:L.divIcon({className:'vb',html:'<span></span>',iconSize:[0,0]})}).bindTooltip(esc(t),{permanent:true,direction:d,offset:d==='right'?[12,0]:[0,d==='top'?-12:12],className:'vt'}));
+  // arrivée hors du fond de carte : étiquette posée un peu avant le bord
+  const e=x.hors?ll.findLast(p=>p[0]>45.24&&p[0]<45.338&&p[1]>5.515):ll[ll.length-1],h=e[0]>ll[0][0];
+  pt(ll[0],av==='belle-via'?'Sortie de la V63':'Bourg de Voreppe',av==='belle-via'?'right':h?'bottom':'top');pt(e,x.hors?'Vers '+nom:nom,x.hors?'right':h?'top':'bottom');
+  map.fitBounds(L.latLngBounds(ll),{paddingTopLeft:[92,104],paddingBottomRight:[92,46],maxZoom:16})}
+function cadreV(){if(map._animatingZoom)return map.once('zoomend',()=>av&&setTimeout(cadreV));
+  if(av==='faire'){traceR();if(rv)return;const l=L0.filter(p=>QF.includes(p.id));if(l.length)map.fitBounds(l.map(p=>[p.lat,p.lon]),{paddingTopLeft:[40,80],paddingBottomRight:[50,50],maxZoom:16})}
+  else if(av==='belle-via')traceV(VD.acces,null,'Bourg');
+  else if(av==='bourg'){trajet.clearLayers();va('Bourg')}
+  else{const d=VD.dest.find(d=>d.id===dv);traceV(d,null,d?.nom);if(!d)va('Communes voisines')}}
+function panneauVelo(){$('arrive').setAttribute('aria-label',av==='faire'?'Que faire à Voreppe':'J’arrive à vélo');if(av==='faire')return panneauFaire();
+  const li=p=>{const e=etat(p);return`<li><button type="button" data-id="${esc(p.id)}"><span><span class="n">${esc(p.nom)}</span><span class="t">${esc(p.type)}${p.plus?' · '+esc(p.plus):''}</span>${e?`<span class="t${e.o?' o':''}">${esc(e.t)}</span>`:''}</span><b class="t">${metres(loinB(p))}</b></button></li>`};
+  const A=VD.acces;let h=`<button type="button" class="btn" data-v="quitte" style="margin-top:12px">Retour à la liste</button><h2>J’arrive à vélo</h2>
+  <div class="ong" role="group" aria-label="Choix">${[['belle-via','Depuis la Belle Via'],['bourg','Au bourg'],['destinations','Où aller']].map(([k,n])=>`<button type="button" data-o="${k}" aria-pressed="${av===k}">${n}</button>`).join('')}</div>`;
+  if(av==='belle-via')h+=`<p class="gros">${kmFr(A.km)} jusqu’au bourg, environ ${durM(A.min)}</p>${profil(A)}
+  <p>Quittez la V63 au carrefour avec la voie verte de la Roize. Suivez cette voie verte jusqu’au bourg.</p>
+  <p>Le trajet est entièrement en voie verte. Il monte d’environ ${A.monte} m. Le retour descend.</p>
+  <div class="acts">${gmaps(...VD.sortie)}Aller à la sortie</a><button type="button" class="btn" data-v="sortie">Voir le carrefour</button><button type="button" class="btn" data-o="bourg">Voir les adresses du bourg</button></div>
+`;
+  if(av==='bourg')h+=`<p class="aide" style="margin-top:14px">Distances à vol d’oiseau depuis l’arrivée de la voie verte.</p>`+GV.map(([n,f,k])=>{const l=pres(f);return l.length?`<h3>${n}</h3><ul>${(plusV.has(n)?l:l.slice(0,k)).map(li).join('')}</ul>${l.length>k&&!plusV.has(n)?`<button type="button" class="btn" data-p="${n}" style="margin-top:8px">Voir les ${l.length}</button>`:''}`:''}).join('');
+  if(av==='destinations')h+=`<p class="aide" style="margin-top:14px">Au départ du bourg, aller simple.</p>`+[['v','Par la Belle Via'],['a','Par les rues et les pistes'],['m','Vers la Chartreuse et le lac de Paladru']].map(([g,n])=>`<h3>${n}</h3><ul>${VD.dest.filter(d=>d.g===g).sort((a,b)=>a.km-b.km).map(d=>`<li><button type="button" data-d="${d.id}" aria-expanded="${dv===d.id}"><span><span class="n">${esc(d.nom)}</span><span class="t">environ ${durM(d.min)}</span></span><b>${kmFr(d.km)}</b></button>${dv===d.id?`<div class="det"><p>${esc(d.quoi)}</p>${profil(d)}${d.av?`<p><b>Attention :</b> ${esc(d.av)}</p>`:''}<p>${d.vv>=.5?`${kmFr(d.vv)} de voie verte. `:''}${pentes(d)}</p>${d.rues.length?`<p>${d.vv>=.5?'Hors voie verte':'Passe par'} : ${esc(d.rues.slice(0,5).join(', '))}${d.rues.length>5?'…':''}</p>`:''}<div class="acts">${gmaps(d.lat,d.lon)}Itinéraire</a></div></div>`:''}</li>`).join('')}</ul>`).join('')+'<p class="aide">Une partie des trajets se fait avec les voitures. Vérifiez l’itinéraire avant de partir.</p>';
+  if(av!=='bourg')h+=`<p class="aide">Trajets calculés par <a href="https://www.mobilites-m.fr/" target="_blank" rel="noopener" style="color:var(--roize)">Mobilités M</a> sur OpenStreetMap, relevés le ${new Date(VD.fait).toLocaleDateString('fr-FR',{timeZone:'UTC'})}. Pour Chalais et une partie de la route de Paladru : IGN. Altitudes : IGN. Durées estimées à 15 km/h et 500 m de montée par heure, sans les arrêts. Google Maps peut proposer un autre chemin.</p>`;
+  $('arrive').innerHTML=h}
+function entreVelo(k){icones(true);av=k;dv='';rv='';$('map').classList.remove('marche');sel=null;edit=null;if(k!=='faire')velo(true);rendu();vue('arrive');$('arrive').scrollTop=0;cadreV();try{history.replaceState(null,'',k==='faire'?'#que-faire':'#velo-'+k)}catch{}}
+function quitteVelo(){if(!av)return;av='';rv='';$('map').classList.remove('marche');trajet.clearLayers();ferme();va('Toute la commune')}
+$('arrive').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.o)entreVelo(d.o);if(d.id)ouvre(d.id);
+  if(d.v==='randos'){if(posP==='plein')panneau('');rv='*';panneauFaire();cadreV();$('randos').scrollIntoView();$('randos').focus({preventScroll:true})}
+  if(d.r||d.v==='randos')icones(true);
+  if(d.r){if(posP==='plein')panneau('');rv=rv===d.r&&b.closest('.rd')?'*':d.r;panneauFaire();const c=$('arrive').querySelector(`.rd [data-r="${d.r}"]`);c.closest('.rd').scrollIntoView({block:'start'});c.focus({preventScroll:true});cadreV()}
+  if(d.v==='quitte')quitteVelo();if(d.v==='sortie'){if(posP==='plein')panneau('');map.setView(VD.sortie,17)}
+  if(d.p){plusV.add(d.p);const t=$('arrive').scrollTop;panneauVelo();$('arrive').scrollTop=t}
+  if(d.d){if(posP==='plein')panneau('');const t=$('arrive').scrollTop;dv=dv===d.d?'':d.d;panneauVelo();$('arrive').scrollTop=t;$('arrive').querySelector(`[data-d="${d.d}"]`).focus({preventScroll:true});if(dv)$('arrive').querySelector(`[data-d="${dv}"]`).scrollIntoView({block:'start'});cadreV()}};
+$('gerer').addEventListener('click',quitteVelo);
+// Onglet « Que faire à Voreppe » : lieux choisis par Lucas. Relire tarifs et horaires à chaque saison
+const LV=(u,t,c='')=>`<a class="btn${c}" href="${u}" target="_blank" rel="noopener">${t}</a>`,jq=(d,t)=>auj()<=d?`<p class="ferme">${t}</p>`:'',tar=l=>`<dl>${l.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`,VO='https://www.voreppe.fr/';
+const FAIRE={
+'683295983':()=>`<p>Deux salles, place Armand-Pugnot.</p><h4>Tarifs</h4>${tar([['Normal','7 €'],['Réduit : étudiants, chômeurs, minima sociaux, familles nombreuses, personnes en situation de handicap','5,50 €'],['Moins de 14 ans','4 €'],['Pass Culture','5,50 €'],['Abonnement 10 places, valable 2 ans','55 €'],['Abonnement 5 places, valable 2 ans','27,50 €']])}<p class="t">Abonnements non nominatifs. Pass Région accepté.</p><div class="acts">${LV(VO+'programme-du-cinema','Films et séances',' main')}</div>`,
+'80580792':()=>`<p>Livres, musique, films et salle multimédia sur 800 m². Accessible en fauteuil.</p><h4>Horaires</h4>${tar([['Mardi','14h à 18h'],['Mercredi','10h à 12h, 14h à 19h'],['Vendredi','14h à 19h'],['Samedi','10h à 12h, 14h à 17h']])}<p class="t">Ils peuvent changer pendant les vacances scolaires.</p><h4>Inscription</h4>${tar([['Habitant du Pays Voironnais','jusqu’à 18 €'],['Adulte, hors Pays Voironnais','33 €']])}<div class="acts">${LV('https://www.biblio-paysvoironnais.fr/voreppe/','Site de la médiathèque',' main')}</div>`,
+'mjc-le-spot':()=>`<p>Activités régulières, stages, spectacles et espace jeunes.</p><h4>Accueil</h4>${tar([['Mardi','15h à 18h30'],['Mercredi','10h à 12h, 14h à 18h30'],['Vendredi','15h à 18h30']])}<h4>Adhésion 2026-2027</h4>${tar([['Adulte','18 €'],['Moins de 18 ans, étudiant, demandeur d’emploi','12 €'],['Famille','22 €']])}<p class="t">Les activités et spectacles se paient en plus.</p><div class="acts">${LV('https://mjc-voreppe.fr/','Programme de la MJC',' main')}</div>`,
+'rosa-parks':()=>`${jq('2027-01-04','Fermé du 24 décembre au 4 janvier 2027')}<p>Centre social ouvert à tous : ateliers, animations, aide au numérique et rencontres entre familles.</p><h4>Ludothèque</h4><p>2 000 jeux, à essayer sur place ou à emprunter.</p>${tar([['Mercredi','10h à 12h, 15h à 18h'],['Vendredi','16h à 19h'],['Samedi','15h à 18h']])}<p class="t">Hors vacances scolaires. Adhésion annuelle par famille, selon le quotient familial. Tél. <a href="tel:0476503614">04 76 50 36 14</a></p><div class="acts">${LV(VO+'les-equipements/espace-rosa-parks','Activités',' main')}${LV(VO+'les-equipements/ludotheque','Ludothèque')}</div>`,
+'piscine-bannettes':()=>`${jq('2027-02-28','Fermée pour travaux. Réouverture prévue le 1er mars 2027')}<p>Piscine couverte à toit amovible, bassin de 25 m, pelouse et terrasse. Bonnet obligatoire.</p><h4>Entrée</h4>${tar([['Adulte de Voreppe','3,20 €'],['Adulte d’une autre commune','3,80 €'],['Moins de 18 ans, étudiant, demandeur d’emploi, de Voreppe','1,60 €'],['Les mêmes, d’une autre commune','2 €'],['Moins de 4 ans','gratuit']])}<div class="acts">${LV(VO+'les-equipements/piscine-municipale-les-bannettes','Horaires et activités',' main')}</div>`};
+const QI={'rosa-parks':['#7A3FB0','<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.500 8.500v.1M15.500 8.500v.1M12 12v.1M8.500 15.500v.1M15.500 15.500v.1"/>'],
+'80580792':['#0B7A75','<path d="M12 6.500C9.500 4.500 6 4.500 3 5v14c3-.5 6.500-.5 9 1.500 2.500-2 6-2 9-1.500V5c-3-.5-6.500-.5-9 1.500zM12 6.500v14"/>'],
+'mjc-le-spot':['#C2255C','<circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 18V6l10-2v12"/>'],
+'683295983':['#2F3E9E','<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 9.500h5M3 14.500h5M16 9.500h5M16 14.500h5"/>'],
+'piscine-bannettes':['#0B6FC2',EQ['piscine-bannettes'][2]]};
+const nfi=id=>`<i style="background:${QI[id][0]}">${ico(QI[id][1])}</i>`;
+const QF=['rosa-parks','80580792','mjc-le-spot','683295983','piscine-bannettes','971820701'];
+QI['971820701']=['#2B7A3D','<path d="M2 19l7-12 4 7 2-3 7 8zM18 3.500v.1"/><circle cx="18" cy="5" r="1.500"/>'];
+FAIRE['971820701']=()=>`<p>Vue en bord de falaise sur la vallée de l’Isère, le Vercors et la Chartreuse.</p><p>On y va à pied depuis le parking du monastère : 2,6 km aller-retour, 45 min, accessible aux débutants.</p><div class="acts"><button type="button" class="btn main" data-r="sensoriel">Voir le sentier</button></div>`;
+// Randonnées de l'office de tourisme, départ de Voreppe (randos.json, voir randonnees/construire.py)
+let RD=[],rv='';const NR={d:['Débutant','#2B8A3E'],b:['Modéré','#1C6DD0'],x:['Exigeant, non classé','#8E3B9E'],k:['Très difficile','#1B1B1B']};
+fetch('randos.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{RD=d;if(av==='faire'){const t=$('arrive').scrollTop;panneauFaire();$('arrive').scrollTop=t;traceR()}}).catch(()=>{});
+function traceR(){trajet.clearLayers();$('map').classList.toggle('marche',!!rv);if(!rv)return;const q=RD.find(x=>x.id===rv),li=(x,a,b)=>{for(const [c,w] of[['#fff',a],[NR[x.n][1],b]])trajet.addLayer(L.polyline(x.t,{pane:'trajet',color:c,weight:w,lineJoin:'round',lineCap:'round',interactive:false,className:'rando'}))};
+  if(!q){for(const x of [...RD].reverse())li(x,6,3.5);if(RD.length)map.fitBounds(RD.flatMap(x=>x.t),{paddingTopLeft:[40,80],paddingBottomRight:[50,50]});return}
+  li(q,8,4.5);trajet.addLayer(L.marker(q.t[0],{interactive:false,keyboard:false,zIndexOffset:1800,icon:L.divIcon({className:'vb',html:'<span></span>',iconSize:[0,0]})}).bindTooltip('Départ',{permanent:true,direction:'bottom',offset:[0,12],className:'vt'}));
+  map.fitBounds(q.t,{paddingTopLeft:[40,80],paddingBottomRight:[50,60],maxZoom:16})}
+const secR=()=>RD.length?`<h3 id="randos" tabindex="-1">Randonnées au départ de Voreppe</h3><p class="t">Touchez une randonnée pour voir son tracé.</p>`+RD.map(x=>`<section class="qf rd"><h3><button type="button" data-r="${x.id}" aria-pressed="${rv===x.id}"><i style="background:${NR[x.n][1]}"></i>${esc(x.nom)}</button></h3><p><b class="nr" style="background:${NR[x.n][1]}">${NR[x.n][0]}</b> ${x.km} km, ${x.dp} m de montée, ${x.du}</p><p class="t">Départ : ${esc(x.dep)}</p>${rv===x.id?`<p>${esc(x.quoi)}</p>${x.av?`<p><b>Attention :</b> ${esc(x.av)}</p>`:''}<div class="acts"><a class="btn main" href="https://www.google.com/maps/dir/?api=1&destination=${x.t[0]}" target="_blank" rel="noopener">Aller au départ</a>${LV(x.web,'Fiche officielle')}${LV(x.gpx,'Fichier GPX')}</div>`:''}</section>`).join('')+`<p class="aide">Tracés, durées et niveaux : offices de tourisme, relevés le 31 décembre 2026. Balisage jaune. Avant de partir, vérifiez la météo, la neige et les fermetures éventuelles.</p>`:'';
+function panneauFaire(){$('arrive').innerHTML=`<button type="button" class="btn" data-v="quitte" style="margin-top:12px">Retour à la liste</button><h2>Que faire à Voreppe</h2>${RD.length?`<button type="button" class="btn" data-v="randos">Voir les ${RD.length} randonnées</button>`:''}`+QF.map((id,i)=>{const p=L0.find(p=>p.id===id);return p?`<section class="qf"><h3><button type="button" data-id="${id}"><span class="nf">${nfi(id)}</span>${esc(p.nom)}</button></h3><p class="t">${esc(p.adresse)}</p>${FAIRE[id]()}</section>`:''}).join('')+'<p class="aide">Tarifs et horaires relevés le 31 décembre 2026 sur les sites de la Ville, de la MJC et du Pays Voironnais.</p>'+secR()}
+$('fgo').innerHTML=ico(CAT.culture[2])+'Que faire à Voreppe';$('fgo').onclick=()=>entreVelo('faire');
+$('vgo').innerHTML=ico(CAT.velo[2])+'J’arrive à vélo';$('vgo').onclick=()=>entreVelo('belle-via');
+fetch('velo.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{VD=d;$('vgo').hidden=false;if(L0.length)ancre()}).catch(()=>{});
+
+// Démarrage
+function ancre(){if(location.hash==='#que-faire'){if(!av)entreVelo('faire');return}const hv=location.hash.match(/^#velo(?:-(belle-via|bourg|destinations))?$/);if(hv){if(!av&&VD)entreVelo(hv[1]||'belle-via');return}
+  const m=location.hash.match(/^#lieu-([\w-]+)$/);if(m&&m[1]!==sel)ouvre(m[1])}
+addEventListener('hashchange',ancre);
+async function start(d){
+  chips();
+  try{const r=await fetch('lieux.json');if(!r.ok)throw 0;base=await r.json()}catch{$('info').textContent='Les lieux n’ont pas pu être chargés. Rechargez la page.';return}
+  fusion();if(d){cat=d.cat||'';util=new Set(d.util||[]);ouv=!!d.ouv;$('q').value=d.q||'';chips()}
+  rendu();if(d?.sel)ouvre(d.sel);else ancre();if(d?.sig)signale(L0.find(p=>p.id===d.sig.id),d.sig.t,d.sig.d);
+  setInterval(()=>{if(!$('list').hidden){const t=$('list').scrollTop;rendu();$('list').scrollTop=t}},300000);
+  if(!window.claude?.use)return;
+  claude.use('user').then(async u=>{if(u&&await u.canEdit()){$('gerer').hidden=false;if(d?.gere){$('gerer').click();if(d.edit)formu(d.edit,d.vals)}}});
+  claude.use('assets').then(a=>assets=a).catch(()=>{});
+  db=await claude.use('db');if(!db)return;
+  db.collection('fiches').onSnapshot(s=>{modifs={};for(const x of s.docs)modifs[x.id]=x.data();fusion();
+    if(edit)return;const t=$('list').scrollTop;rendu();$('list').scrollTop=t;
+    if(sel){const p=L0.find(p=>p.id===sel);p?fiche(p):ferme()}else ancre()},()=>{})}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({sig:sig&&{id:sig.p.id,t:sig.t,d:sig.d},cat,util:[...util],ouv,q:$('q').value,sel,gere,edit,vals:edit?lus():null}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+<style>
+#an27{position:fixed;inset:0;z-index:9000;background:#071920EC;opacity:0;transition:opacity .6s;cursor:pointer;overflow:hidden;outline:0}
+#an27.on{opacity:1}#an27 canvas{position:absolute;inset:0;width:100%;height:100%}
+#an27 p{position:absolute;left:16px;right:16px;top:60%;margin:0;text-align:center;color:#fff;font:700 clamp(26px,5.4vw,52px)/1.15 Figtree,sans-serif;text-wrap:balance;opacity:0;transform:translateY(10px);transition:opacity .9s,transform .9s}
+#an27.txt p{opacity:1;transform:none}
+#an27 button{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;padding:0 20px;border:1.5px solid #fff;border-radius:10px;background:#0E2A33;color:#fff;font:600 16px Figtree,sans-serif;cursor:pointer}
+#an27 button:focus-visible{outline:3px solid #F5B82E;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){#an27,#an27 p{transition:none}}
+</style>
+<script>
+// Voeux 2027 : le 1er janvier (heure de Paris), une fois par appareil. Pour revoir : chercher « 2027 ».
+(()=>{
+const DEB=Date.UTC(2026,11,31,23),FIN=DEB+864e5,CLE='voeux2027',q=document.getElementById('q');let el=null;
+function jouer(){
+  if(el)return;const doux=matchMedia('(prefers-reduced-motion:reduce)').matches,avant=document.activeElement;
+  el=document.createElement('div');el.id='an27';el.tabIndex=-1;el.setAttribute('role','dialog');el.setAttribute('aria-label','Bonne année 2027');
+  el.innerHTML='<canvas aria-hidden="true"></canvas><p>Bonne année, Voreppe</p><button type="button">Voir la carte</button>';
+  document.body.append(el);const moi=el,cv=el.firstChild,c=cv.getContext('2d');let W,H,raf=0,vivant=true;
+  const clore=()=>{if(!vivant)return;vivant=false;cancelAnimationFrame(raf);removeEventListener('resize',taille);removeEventListener('keydown',touche);moi.classList.remove('on');setTimeout(()=>{moi.remove();el=null},doux?0:600);if(avant&&avant!==q&&avant.focus)avant.focus()};
+  const touche=e=>{if(e.key==='Escape')clore();else if(e.key==='Tab'){e.preventDefault();moi.lastChild.focus()}};
+  moi.onclick=clore;addEventListener('keydown',touche);
+  const COUL=['#F5B82E','#9BD34A','#9AA0F2','#FFFFFF','#FF8A6B'],au=a=>a[Math.random()*a.length|0],al=(a,b)=>a+Math.random()*(b-a);
+  let fus=[],par=[],chif=[];
+  // Points qui dessinent « 2027 »
+  function cibles(){const t=document.createElement('canvas'),w=t.width=Math.round(Math.min(W*.86,900)),h=t.height=Math.round(w*.42),x=t.getContext('2d');
+    x.font=`800 ${Math.round(w*.41)}px Figtree,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('2027',w/2,h/2);
+    const d=x.getImageData(0,0,w,h).data,pas=Math.max(5,w/110),o=[];
+    for(let j=0;j<h;j+=pas)for(let i=0;i<w;i+=pas)if(d[((j|0)*w+(i|0))*4+3]>130)o.push([(W-w)/2+i,H*.4-h/2+j,pas,i/w]);return o}
+  function taille(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;c.setTransform(r,0,0,r,0,0);
+    if(chif.length){const t=cibles();chif.forEach((p,i)=>{const k=t[i%t.length];p.tx=k[0];p.ty=k[1];p.r=k[2]*.36})}if(doux)fixe()}
+  const teinte=f=>COUL[f<.25?0:f<.5?1:f<.75?2:0];
+  function fixe(){c.clearRect(0,0,W,H);for(const [x,y,s,f] of cibles()){c.fillStyle=teinte(f);c.beginPath();c.arc(x,y,s*.36,0,7);c.fill()}}
+  function gerbe(x,y,col,n,v){for(let i=0;i<n;i++){const a=i/n*6.283+al(-.05,.05),u=v*(i%3?1:.62)*al(.92,1.05);par.push({x,y,vx:Math.cos(a)*u,vy:Math.sin(a)*u,t:0,d:al(1.1,1.8),col:i%3?col:'#FFFFFF'})}}
+  function lance(x,y){const s=x+al(-30,30);fus.push({x:s,sx:s,y:H+10,x0:x,y1:y,col:au(COUL),t:0})}
+  function explose(){const t=cibles();chif=t.map(([tx,ty,s,f])=>{const a=al(0,6.283),u=al(.1,1)*Math.min(W,H)*.55;return{x0:W/2,y0:H*.4,bx:W/2+Math.cos(a)*u,by:H*.4+Math.sin(a)*u,tx,ty,r:s*.36,col:teinte(f),ph:al(0,6.283),dl:al(0,.5),vx:al(-12,12),vy:al(20,70)}})}
+  const M=Math.min(innerWidth,innerHeight);
+  // [seconde, x, y] en part de l'écran, puis deux gerbes discrètes pendant le « 2027 »
+  const plan=[[.3,.3,.32],[.8,.68,.24],[1.3,.5,.42],[1.8,.18,.22],[2.1,.82,.36],[2.5,.4,.2],[2.8,.62,.4],[6,.14,.16],[6.7,.86,.18],[7.5,.5,.12]];
+  const lisse=k=>k<0?0:k>1?1:k*k*(3-2*k);let T=0,der=0,pi=0,boum=false;
+  function image(n){if(!vivant)return;const dt=Math.min((n-(der||n))/1000,.05);der=n;T+=dt;
+    c.globalCompositeOperation='destination-out';c.globalAlpha=1;c.fillStyle=`rgba(0,0,0,${1-Math.pow(.0009,dt)})`;c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over';
+    while(pi<plan.length&&T>=plan[pi][0]){lance(plan[pi][1]*W,plan[pi][2]*H);pi++}
+    fus=fus.filter(f=>{f.t+=dt/.85;const k=1-Math.pow(1-Math.min(f.t,1),2),y=H+10+(f.y1-H-10)*k,x=f.sx+(f.x0-f.sx)*k;c.strokeStyle='#FFE3A3';c.lineWidth=2.4;c.lineCap='round';c.beginPath();c.moveTo(f.x,f.y);c.lineTo(x,y);c.stroke();f.x=x;f.y=y;if(f.t<1)return true;gerbe(x,y,f.col,M<500?54:84,M*(T>5?.22:.42));return false});
+    const fr=Math.pow(.18,dt);
+    par=par.filter(p=>{p.t+=dt;if(p.t>p.d)return false;p.vx*=fr;p.vy=p.vy*fr+46*dt;const x=p.x+p.vx*dt,y=p.y+p.vy*dt;c.globalAlpha=1-lisse((p.t/p.d-.45)/.55);c.strokeStyle=p.col;c.lineWidth=2.2;c.lineCap='round';c.beginPath();c.moveTo(p.x,p.y);c.lineTo(x,y);c.stroke();p.x=x;p.y=y;return true});
+    if(T>3.7&&!boum){boum=true;explose()}
+    if(boum){const u=T-3.7;for(const p of chif){const a=lisse(u/.7),b=lisse((u-.55-p.dl)/1),s=Math.max(0,u-5.4-p.dl);
+      const x=(p.x0+(p.bx-p.x0)*a)*(1-b)+p.tx*b+p.vx*s,y=(p.y0+(p.by-p.y0)*a)*(1-b)+p.ty*b+p.vy*s*s;
+      c.globalAlpha=Math.max(0,1-s/1.7)*(b<1?.95:.84+.16*Math.sin(T*3+p.ph));c.fillStyle=p.col;c.beginPath();c.arc(x,y,p.r,0,7);c.fill()}
+      if(u>1.5)moi.classList.add('txt')}
+    c.globalAlpha=1;if(T>11)return clore();raf=requestAnimationFrame(image)}
+  const go=()=>{if(!vivant)return;taille();addEventListener('resize',taille);moi.classList.add('on');moi.focus({preventScroll:true});if(doux){moi.classList.add('txt');setTimeout(clore,9000)}else raf=requestAnimationFrame(image)};
+  Promise.race([document.fonts?document.fonts.load('800 80px Figtree','2027'):0,new Promise(r=>setTimeout(r,1200))]).catch(()=>{}).then(()=>requestAnimationFrame(go))}
+function auto(){const n=Date.now();if(n<DEB||n>=FIN)return;try{if(localStorage.getItem(CLE))return;localStorage.setItem(CLE,1)}catch{}jouer()}
+const att=DEB-Date.now();if(att>0){if(att<864e5)setTimeout(auto,att+300)}else auto();
+q.addEventListener('input',()=>{if(q.value.trim()==='2027'){q.blur();q.value='';q.dispatchEvent(new Event('input'));jouer()}});
+})();
+</script>
+</body>
+</html>

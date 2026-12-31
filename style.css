@@ -55,7 +55,7 @@ dl{margin:0}dl div{display:flex;justify-content:space-between;gap:12px;padding:8
 .pt{font-size:15px;color:var(--mut)}
 .bande{margin-top:32px;padding:18px;border-radius:16px;background:var(--soft)}.bande h2{margin:0 0 6px}.bande p{margin:0 0 12px}
 #pret{margin-top:26px;padding:20px;border-radius:16px;background:var(--soft)}#pret h2{margin:0 0 8px}#pret pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:12px 0;padding:14px;border-radius:12px;background:var(--bg)}
-#v-carte{height:100%}#carte{height:100%}.attente{height:100%;display:grid;place-content:center;justify-items:center;gap:8px;padding:24px;text-align:center;background:var(--soft)}
+#v-carte{height:100%}#carte{height:100%}#carte iframe{display:block;width:100%;height:100%;border:0}.attente{height:100%;display:grid;place-content:center;justify-items:center;gap:8px;padding:24px;text-align:center;background:var(--soft)}
 @media(min-width:760px){nav{order:0;display:flex;justify-content:center;gap:6px;border:0;padding:0 16px}nav a{display:flex;align-items:center;gap:8px;padding:14px 16px;font-size:16px}nav a[aria-current]{box-shadow:inset 0 -4px var(--or)}
 .rapides{grid-template-columns:repeat(4,1fr)}.cadre{padding-inline:24px}.titre{left:max(24px,calc(50% - 566px))}}
 @media(min-width:900px){.deux{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 56px}}

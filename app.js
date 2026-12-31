@@ -67,8 +67,10 @@ const brut=h=>new DOMParser().parseFromString(h.replace(/<\/(p|li|h3|h4|td)>|<br
 $('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;a.classList.remove('joue');void a.offsetWidth;a.classList.add('joue')});
 // Navigation
 let D=null,carteLue=false,index=[],ouvrir=null;const PAR={};
+// Dans Claude, la carte publiée est affichée en direct. Ailleurs, l'appli sert sa propre copie, dans carte/
 async function carte(){if(carteLue)return;carteLue=true;
-  try{const embed=await window.claude?.use?.('embed');
+  if(!window.claude){const f=document.createElement('iframe');f.src='carte/index.html';f.title='Carte de Voreppe';f.allow='clipboard-write';$('carte').replaceChildren(f);return}
+  try{const embed=await window.claude.use?.('embed');
     if(embed?.render)await embed.render($('carte'),{server:'Artifacts',tool:'render_artifact',input:{slug:CARTE},editable:false})}catch(e){console.warn('Carte non intégrée',e)}}
 // Position de lecture gardée quand on revient en arrière
 const lu={};let ici=location.hash;
