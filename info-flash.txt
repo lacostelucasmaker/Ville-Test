@@ -1,0 +1,11 @@
+# INFO FLASH de l'écran d'accueil. Changez seulement ce qui suit les deux-points, puis enregistrez.
+# Fin est obligatoire : après ce jour, l'info disparaît toute seule. Formes acceptées : 05/01/2027 ou 05/01/2027 18h
+# Type : alerte (bandeau rouge) ou info (bandeau bleu).
+# Texte, Lien et Source peuvent rester vides. Pour enlever l'info tout de suite, videz le Titre.
+
+Titre : Vigilance orange neige et verglas
+Texte : Info Préfecture de l'Isère, à compter du 1er janvier 2027 à 12h.
+Type : alerte
+Fin : 01/01/2027
+Lien : https://vigilance.meteofrance.fr
+Source : voreppe.fr, relevé le 31 décembre 2026 à 23h

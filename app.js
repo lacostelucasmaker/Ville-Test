@@ -187,6 +187,16 @@ function demarre(d){D=d;const auj=paris().iso;
   if(D.mairie)$('hor').innerHTML=D.mairie.map((p,i)=>`<div${i===sem(auj)?' class="auj"':''}><dt>${JOURS[i]}</dt><dd>${i===sem(auj)&&ferie(auj)?'Fermée, jour férié':p.map(s=>s.split('-').map(hh).join(' à ')).join(', ')||'Fermée'}</dd></div>`).join('');
   signal(D.signal);va()}
 
+// Info flash : lue dans info-flash.txt, modifiable à la main. Sans titre, sans date de fin lisible ou une fois la date passée, rien ne s'affiche.
+let infoF=null;
+function flash(){const f=infoF||{},k=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(?:à\s*)?(\d{1,2})\s*[h:]\s*(\d{2})?)?$/i.exec(f.fin||''),{iso,m}=paris(),B=$('flash');
+  const j=k&&`${k[3]}-${k[2].padStart(2,0)}-${k[1].padStart(2,0)}`,on=!!(f.titre&&k&&(iso<j||iso===j&&(!k[4]||m<k[4]*60+ +(k[5]||0))));
+  if(f.titre&&!k)console.warn('Info flash masquée : date de fin illisible');
+  const al=sans(f.type)==='alerte',t=on?`${ico(al?I.signaler:I.alerte)}<div><small>Info flash</small><h2>${esc(f.titre)}</h2>${f.texte?`<p>${esc(f.texte)}</p>`:''}${/^https?:\/\//i.test(f.lien||'')?`<a href="${esc(f.lien)}" ${ext}>En savoir plus</a>`:''}${f.source?`<small class="src">Source : ${esc(f.source)}</small>`:''}</div>`:'';
+  B.classList.toggle('al',al);B.hidden=!on;if(B.dataset.t!==t){B.dataset.t=t;B.innerHTML=t}}
+const lireF=()=>fetch('info-flash.txt',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const f={};for(const l of t.split(/\r?\n/)){const k=/^\s*(titre|texte|type|fin|lien|source)\s*:\s*(.*?)\s*$/i.exec(l);if(k)f[k[1].toLowerCase()]=k[2]}infoF=f;flash()}).catch(()=>{});
+lireF();setInterval(flash,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lireF()});
+
 // Mon compte : tout reste dans la mémoire de l'appareil, rien n'est envoyé
 const CLE='voreppe-compte';
 function moi(){let m={};try{m=JSON.parse(localStorage.getItem(CLE))||{}}catch{}return{nom:String(m.nom||''),ad:String(m.ad||''),fav:Array.isArray(m.fav)?m.fav:[],sig:Array.isArray(m.sig)?m.sig:[]}}
