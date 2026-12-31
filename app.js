@@ -79,7 +79,7 @@ function va(){lu[ici]=$('contenu').scrollTop;const avant=ici;ici=location.hash;
   if(v==='compte')compte();
   if(v==='accueil'){bonjour();tuile()}
   if(v==='commerces')commerces();
-  if(v==='commercant')commercant();
+  if(v==='commercant'){client=null;commercant()}
   if(v==='signaler')$('mon-ad').hidden=!moi().ad;
   $('retour').hash=h.startsWith('c-')?'commerces':'services';
   if(v==='page')page(h,avant);
@@ -210,14 +210,35 @@ $('v-compte').addEventListener('click',async e=>{const b=e.target.closest('butto
   else if(b.id==='oui'){let ok=true;try{localStorage.removeItem(CLE);localStorage.removeItem('voreppe-signal');localStorage.removeItem(CLEC)}catch{ok=false}$('sig').reset();$('photo').onchange?.();$('pret').hidden=true;$('pret').innerHTML='';redit(ok?'Votre espace est effacé de cet appareil.':PLEIN)}});
 $('infos-moi').onsubmit=e=>{e.preventDefault();const m=moi();m.nom=$('nom').value.trim();m.ad=$('ad').value.trim();redit(garder(m)?'Enregistré sur cet appareil.':PLEIN)};
 
+// QR code version 2, correction M, masque 0 : 26 caractères au plus. Assez pour un numéro de carte.
+function qr(txt){const N=25,M=[],F=[];for(let y=0;y<N;y++){M.push(Array(N).fill(0));F.push(Array(N).fill(0))}
+  const mets=(x,y,v)=>{if(x>=0&&y>=0&&x<N&&y<N){M[y][x]=v?1:0;F[y][x]=1}};
+  for(let i=0;i<N;i++){mets(6,i,i%2===0);mets(i,6,i%2===0)}
+  for(const [a,b] of [[3,3],[N-4,3],[3,N-4]])for(let y=-4;y<5;y++)for(let x=-4;x<5;x++){const d=Math.max(Math.abs(x),Math.abs(y));mets(a+x,b+y,d!==2&&d!==4)}
+  for(let y=-2;y<3;y++)for(let x=-2;x<3;x++)mets(18+x,18+y,Math.max(Math.abs(x),Math.abs(y))!==1);
+  const f=i=>0x5412>>i&1;for(let i=0;i<6;i++)mets(8,i,f(i));mets(8,7,f(6));mets(8,8,f(7));mets(7,8,f(8));for(let i=9;i<15;i++)mets(14-i,8,f(i));
+  for(let i=0;i<8;i++)mets(N-1-i,8,f(i));for(let i=8;i<15;i++)mets(8,N-15+i,f(i));mets(8,N-8,1);
+  const o=[...new TextEncoder().encode(txt)].slice(0,26),bits=('0100'+[o.length,...o].map(v=>v.toString(2).padStart(8,0)).join('')+'0000').slice(0,224).padEnd(Math.ceil((4+8+o.length*8+4)/8)*8,0),D=bits.match(/.{8}/g).map(b=>parseInt(b,2));
+  for(let k=0;D.length<28;k++)D.push(k%2?17:236);
+  const mul=(a,b)=>{let z=0;for(let i=7;i>=0;i--){z=z<<1^(z>>7)*285;z^=(b>>i&1)*a}return z};
+  let g=[1],w=1;for(let i=0;i<16;i++){const n=[...g,0];g.forEach((v,j)=>n[j+1]^=mul(v,w));g=n;w=mul(w,2)}
+  const R=Array(16).fill(0);for(const v of D){const k=v^R.shift();R.push(0);for(let j=0;j<16;j++)R[j]^=mul(g[j+1],k)}
+  const T=[...D,...R];let i=0;for(let d=N-1;d>0;d-=2){if(d===6)d=5;for(let v=0;v<N;v++)for(let j=0;j<2;j++){const x=d-j,y=(d+1&2)===0?N-1-v:v;if(!F[y][x]){const b=i<352?T[i>>3]>>7-(i&7)&1:0;M[y][x]=b^((x+y)%2===0);i++}}}
+  return M}
+const dessinQR=t=>{const M=qr(t);return`<svg viewBox="-4 -4 33 33" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff" d="M-4-4h33v33H-4z"/><path fill="#000" d="${M.flatMap((l,y)=>l.map((v,x)=>v?`M${x} ${y}h1v1h-1z`:'')).join('')}"/></svg>`};
+// Numéro au hasard, renouvelé chaque minute, sans aucune donnée personnelle. Il ne vaut rien : c'est une démonstration.
+let numero='';const tire=()=>{numero='VOREPPE DEMO '+[...crypto.getRandomValues(new Uint8Array(4))].map(v=>v.toString(16).padStart(2,0)).join('').toUpperCase()};tire();
+setInterval(()=>{tire();for(const e of document.querySelectorAll('.qr'))e.innerHTML=interieurQR()},60000);
+const interieurQR=()=>`${dessinQR(numero)}<b>${numero.slice(8)}</b>`,blocQR=()=>`<div class="qr" role="img" aria-label="QR code de ma carte">${interieurQR()}</div>`;
+
 // Mes commerçants : démonstration. Commerces fictifs, tout reste sur l'appareil, rien n'est envoyé.
 const CLEC='voreppe-commerces';
-// Montants en centimes. taux : part de l'achat créditée, en %. max : plafond de la cagnotte par client.
+// Montants en centimes. taux : part de l'achat créditée, en %. max : plafond de la cagnotte par client. min : achat minimum.
 const BOUT=[
-  {id:'boulangerie',t:'Boulangerie Exemple',c:'Alimentation',r:{on:true,taux:5,max:1000,offres:[{t:'Une baguette offerte',v:150},{t:'Une tarte offerte',v:800}]}},
-  {id:'librairie',t:'Librairie Exemple',c:'Livres et loisirs',r:{on:true,taux:5,max:2000,offres:[{t:'Un carnet offert',v:500}]}},
-  {id:'coiffure',t:'Salon de coiffure Exemple',c:'Beauté',r:{on:true,taux:10,max:1500,offres:[{t:'Un soin offert',v:1000}]}},
-  {id:'fleuriste',t:'Fleuriste Exemple',c:'Fleurs et jardin',r:{on:false,taux:5,max:1000,offres:[{t:'Un bouquet offert',v:1000}]}}];
+  {id:'boulangerie',t:'Boulangerie Exemple',c:'Alimentation',r:{on:true,taux:5,min:500,max:1000,offres:[{t:'Une baguette offerte',v:100},{t:'Une tarte offerte',v:800}]}},
+  {id:'librairie',t:'Librairie Exemple',c:'Livres et loisirs',r:{on:true,taux:5,min:1000,max:2000,offres:[{t:'Un carnet offert',v:500}]}},
+  {id:'coiffure',t:'Salon de coiffure Exemple',c:'Beauté',r:{on:true,taux:10,min:2000,max:1500,offres:[{t:'Un soin offert',v:1000}]}},
+  {id:'fleuriste',t:'Fleuriste Exemple',c:'Fleurs et jardin',r:{on:false,taux:5,min:1000,max:1000,offres:[{t:'Un bouquet offert',v:1000}]}}];
 const TYPES={promo:'Promotion',info:'Info pratique'},boutique=id=>BOUT.find(b=>b.id===id);
 const DEPART=[{id:'ex1',c:'boulangerie',k:'promo',t:'Exemple : trois croissants pour le prix de deux',x:'Le samedi matin, en boutique.',d:'',fin:''}];
 // Une seule carte pour l'habitant, une cagnotte par commerce : ce qui est gagné chez l'un se dépense chez lui.
@@ -233,6 +254,9 @@ const DEMO='<div class="infos demo"><p>Démonstration, commerces fictifs.</p>Rie
 const pc=n=>n.toLocaleString('fr-FR')+' %',eur=c=>(c/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}),pot=(m,id)=>+m.carte?.pots[id]||0;
 const REGLE='Une seule carte pour tous les partenaires. Dedans, chaque commerce a sa propre cagnotte : ce que vous gagnez chez lui se dépense chez lui.';
 const PRENDRE=`<p>${REGLE}</p><button type="button" class="btn plein" data-act="prendre">Prendre la carte commune</button><p class="pt">Prendre la carte ne vous abonne à aucun message.</p>`;
+// Boutons de caisse : le minimum du commerce, puis les paliers au-dessus
+const paliers=x=>[...new Set([x.min,500,1000,2000,5000])].filter(v=>v>=x.min).sort((a,b)=>a-b);
+const court=c=>c%100?eur(c):c/100+' €';
 const dispo=(m,id)=>regle(m,id).offres.filter(o=>o.v<=pot(m,id));
 const jauge=(m,id)=>{const x=regle(m,id),p=pot(m,id);return`<span class="jauge" aria-hidden="true"><i style="width:${Math.min(100,p/x.max*100)}%"></i></span>`};
 const offres=(m,id,txt)=>regle(m,id).offres.map((o,i)=>`<li><span>${esc(o.t)}<small>${eur(o.v)} de cagnotte</small></span>${txt(o,i)}</li>`).join('');
@@ -241,8 +265,8 @@ function geste(m,act,id,v){
   if(act==='prendre'){m.carte={pots:{},mvts:[]};return'Carte ajoutée. Elle est valable chez tous les partenaires.'}
   if(act==='rendre'){m.carte=null;return'Carte et cagnottes supprimées. Vos choix de messages n’ont pas changé.'}
   if(!m.carte)return'';const x=regle(m,id),p=pot(m,id),b=boutique(id).t,note=(t,n)=>{m.carte.pots[id]=p+n;m.carte.mvts.unshift({c:id,d:paris().iso,t,n});m.carte.mvts.length=Math.min(20,m.carte.mvts.length)};
-  if(act==='achat'){const g=Math.max(0,Math.min(Math.round(v*x.taux/100),x.max-p));if(!g)return p>=x.max?`Plafond de ${eur(x.max)} atteint. Utilisez la cagnotte pour gagner à nouveau.`:'Achat trop petit pour créditer la cagnotte.';
-    note(`Achat de ${eur(v)}`,g);return`${eur(g)} ajoutés à la cagnotte ${b}.`+(p+g>=x.max?' Plafond atteint.':'')}
+  if(act==='achat'){if(v<x.min)return`Achat minimum : ${eur(x.min)}.`;const g=Math.max(0,Math.min(Math.round(v*x.taux/100),x.max-p));if(!g)return p>=x.max?`Plafond de ${eur(x.max)} atteint. Utilisez la cagnotte pour gagner à nouveau.`:'Achat trop petit pour créditer la cagnotte.';
+    note(`Achat, palier ${court(v)}`,g);return`${eur(g)} ajoutés à la cagnotte ${b}.`+(p+g>=x.max?' Plafond atteint.':'')}
   if(act==='offre'){const o=x.offres[v];if(!o||o.v>p)return'Cagnotte insuffisante pour cette offre.';note(o.t,-o.v);return`${o.t}. Il reste ${eur(p-o.v)} dans la cagnotte ${b}.`}
   return''}
 function tuile(){const m=com(),n=m.recus.filter(x=>!x.lu).length,k=m.carte?BOUT.filter(b=>regle(m,b.id).on).reduce((s,b)=>s+dispo(m,b.id).length,0):0;
@@ -252,7 +276,7 @@ const message=p=>`<b>${esc(p.t)}</b>${p.x?`<p>${esc(p.x)}</p>`:''}<small>${esc([
 // Côté habitant : la liste
 function commerces(dit=''){const m=com(),V=$('v-commerces').firstElementChild;
   V.innerHTML=`<h1>Mes commerçants</h1><p class="dit" role="status" tabindex="-1">${esc(dit)}</p>${DEMO}<h2>Ma carte de fidélité</h2>`
-   +(m.carte?`<div class="fid"><p>Ma carte commune</p><ul>${BOUT.filter(b=>regle(m,b.id).on||pot(m,b.id)).map(b=>{const x=regle(m,b.id),k=dispo(m,b.id).length;return`<li><a href="#c-${b.id}"><span>${esc(b.t)}</span><strong>${eur(pot(m,b.id))}</strong>${jauge(m,b.id)}<small>${!x.on?'Ne participe plus':k?`${k} offre${k>1?'s':''} disponible${k>1?'s':''}`:`Plafond ${eur(x.max)}`}</small></a></li>`}).join('')}</ul></div><p class="pt">Chaque cagnotte se dépense dans son commerce. Touchez-en un pour simuler un achat.</p>`
+   +(m.carte?`<div class="fid"><p>Ma carte commune</p><ul>${BOUT.filter(b=>regle(m,b.id).on||pot(m,b.id)).map(b=>{const x=regle(m,b.id),k=dispo(m,b.id).length;return`<li><a href="#c-${b.id}"><span>${esc(b.t)}</span><strong>${eur(pot(m,b.id))}</strong>${jauge(m,b.id)}<small>${!x.on?'Ne participe plus':k?`${k} offre${k>1?'s':''} disponible${k>1?'s':''}`:`Plafond ${eur(x.max)}`}</small></a></li>`}).join('')}</ul></div><details class="montre"><summary><span>Montrer mon QR code</span></summary>${blocQR()}<p class="pt">À présenter en caisse. Il ne contient qu’un numéro, sans votre nom, et change chaque minute. Ici, il ne sert qu’à la démonstration.</p></details><p class="pt">Chaque cagnotte se dépense dans son commerce.</p>`
      +(m.carte.mvts.length?`<details><summary><span>Derniers mouvements</span></summary><ul class="passages">${m.carte.mvts.map(x=>`<li>${esc(boutique(x.c).t)}, ${esc(long(x.d))}<small>${esc(x.t)} : ${x.n>0?'+':'−'}${eur(Math.abs(x.n))}</small></li>`).join('')}</ul></details>`:'')+'<div class="acts" style="margin-top:14px"><button type="button" class="btn" data-act="rendre">Supprimer ma carte</button></div>':PRENDRE)
    +`<h2>Mes messages</h2>${m.recus.map(p=>`<div class="asso${p.lu?'':' neuf'}"><small>${p.lu?'':'Nouveau. '}${esc(boutique(p.c)?.t)}</small>${message(p)}<div class="acts"><a class="btn" href="#c-${esc(p.c)}">Voir le commerce</a><button type="button" class="btn" data-act="jeter" data-id="${esc(p.id)}">Supprimer</button></div></div>`).join('')||'<p class="pt">Aucun message. Vous n’en recevez que des commerces que vous avez acceptés, sur leur fiche.</p>'}`
    +`<h2>Commerces partenaires</h2><ul class="liste">${BOUT.map(b=>{const n=pubs(m,b.id).filter(p=>p.k==='promo').length;return rang('c-'+b.id,b.t,[b.c,regle(m,b.id).on?'carte commune':'hors carte commune',n&&`${n} promotion${n>1?'s':''}`].filter(Boolean).join(', '))}).join('')}</ul>`
@@ -264,53 +288,59 @@ function fiche(P,id,dit=''){const b=boutique(id);if(!b)return perdu(P);
   const m=com(),r=regle(m,id),L=pubs(m,id);
   P.innerHTML=`<h1>${esc(b.t)}</h1><p class="dit" role="status" tabindex="-1">${esc(dit)}</p>${DEMO}<h2>Ma cagnotte ici</h2>`
    +(!r.on?'<p class="pt">Ce commerce ne participe pas à la carte commune en ce moment.</p>'
-    :`<p>${esc(b.t)} crédite ${pc(r.taux)} de chaque achat, jusqu’à ${eur(r.max)} de cagnotte.</p>`+(!m.carte?PRENDRE
+    :`<p>${esc(b.t)} crédite ${pc(r.taux)} dès ${court(r.min)} d’achat, jusqu’à ${eur(r.max)} de cagnotte.</p>`+(!m.carte?PRENDRE
      :`<div class="fid"><p>${eur(pot(m,id))}</p>${jauge(m,id)}<small>Plafond ${eur(r.max)}. Utilisable uniquement ici.</small></div>
-      <p class="pt">En magasin, c’est le commerçant qui validera. Ici, vous pouvez simuler un achat.</p><div class="acts">${[10,20,50].map(v=>`<button type="button" class="btn" data-act="achat" data-v="${v*100}">Achat de ${v} €</button>`).join('')}</div>`)
-     +`<h2>Ses offres</h2><ul class="offres">${offres(m,id,(o,i)=>!m.carte?'':pot(m,id)>=o.v?`<button type="button" class="btn plein" data-act="offre" data-v="${i}" aria-label="Utiliser : ${esc(o.t)}">Utiliser</button>`:`<em>Encore ${eur(o.v-pot(m,id))}</em>`)||'<li>Aucune offre pour l’instant.</li>'}</ul>`)
+      <p class="pt">En caisse, vous montrez votre QR code et le commerçant le scanne. Pour essayer, passez de l’autre côté du comptoir.</p><div class="acts"><button type="button" class="btn plein" data-act="comptoir">Passer en caisse</button><a class="btn" href="#commerces">Voir ma carte</a></div>`)
+     +`<h2>Ses offres</h2><ul class="offres">${offres(m,id,(o,i)=>!m.carte?'':pot(m,id)>=o.v?'<em>Disponible en caisse</em>':`<em>Encore ${eur(o.v-pot(m,id))}</em>`)||'<li>Aucune offre pour l’instant.</li>'}</ul>`)
    +`<h2>Recevoir ses messages</h2><p class="pt" id="aide-ac">Rien n’est coché d’avance. Vous pouvez changer d’avis à tout moment.</p>`
    +[['promo','Ses promotions'],['info','Ses infos pratiques','Fermeture, horaires, nouveautés']].map(([k,t,s])=>`<label class="choix"><input type="checkbox" data-accord="${k}" aria-describedby="aide-ac"${accepte(m,id,k)?' checked':''}><span>${t}${s?`<small>${s}</small>`:''}</span></label>`).join('')
    +`<h2>En ce moment</h2>${L.map(p=>`<div class="asso">${message(p)}</div>`).join('')||'<p class="pt">Aucune publication.</p>'}`;
   const redit=t=>{fiche(P,id,t);P.querySelector('.dit').focus()};
-  P.onclick=e=>{const k=e.target.closest('[data-act]')?.dataset;if(!k)return;const m=com(),t=geste(m,k.act,id,+k.v);redit(gardeC(m)?t:PLEIN)};
+  P.onclick=e=>{const k=e.target.closest('[data-act]')?.dataset;if(!k)return;const m=com();if(k.act==='comptoir'){m.gere=id;client=null;gardeC(m);clic=true;location.hash='commercant';return}const t=geste(m,k.act,id,+k.v);redit(gardeC(m)?t:PLEIN)};
   P.onchange=e=>{const k=e.target.dataset.accord;if(!k)return;const m=com(),on=e.target.checked;m.accord[id]={...m.accord[id],[k]:on};const ok=gardeC(m);if(!ok)e.target.checked=!on;
     P.querySelector('.dit').textContent='';$('aide-ac').textContent=!ok?PLEIN:on?'C’est noté. Décochez pour ne plus rien recevoir.':'C’est noté. Vous ne recevrez plus ces messages.'}}
 $('v-commerces').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const m=com();let t='Message supprimé.';if(b.dataset.act==='jeter')m.recus=m.recus.filter(p=>p.id!==b.dataset.id);else t=geste(m,b.dataset.act);commerces(gardeC(m)?t:PLEIN);$('v-commerces').querySelector('.dit').focus()});
 
-// Côté commerçant : pas de fausse connexion, on choisit le commerce à essayer
+// Côté commerçant : pas de fausse connexion, on choisit le commerce à essayer. client : commerce où la carte vient d'être scannée
+let client=null;
 function commercant(dit=''){const m=com(),id=m.gere,r=regle(m,id),L=m.pubs.filter(p=>p.c===id),V=$('v-commercant').firstElementChild;
   V.innerHTML=`<a class="retour" href="#commerces">Mes commerçants</a><h1>Espace commerçant</h1><p class="dit" role="status" tabindex="-1">${esc(dit)}</p>${DEMO}
    <label for="gere">Commerce à essayer</label><select id="gere">${BOUT.map(b=>`<option value="${b.id}"${b.id===id?' selected':''}>${esc(b.t)}</option>`).join('')}</select><p class="pt">Dans la version réelle, chaque commerçant se connectera et ne verra que son commerce.</p>
+   <h2>En caisse</h2>${!r.on?'<p class="pt">Participez à la carte commune pour créditer un achat.</p>':!m.carte?'<p class="pt">L’habitant de cet appareil n’a pas encore la carte. Prenez-la dans « Mes commerçants » pour essayer.</p>'
+    :client===id?`<div class="fid"><p>${eur(pot(m,id))}</p>${jauge(m,id)}<small>Client reconnu. Plafond ${eur(r.max)}.</small></div>${dispo(m,id).length?`<p>Offres que ce client peut utiliser :</p><div class="acts">${r.offres.map((o,i)=>o.v<=pot(m,id)?`<button type="button" class="btn" data-act="offre" data-v="${i}">Remettre : ${esc(o.t)}</button>`:'').join('')}</div>`:'<p class="pt">Aucune offre disponible avec cette cagnotte.</p>'}<button type="button" class="btn plein" data-act="suivant">Client suivant</button>`
+    :`<form id="f-caisse" novalidate><fieldset><legend>1. Palier atteint par l’achat</legend><div class="puces">${paliers(r).map(v=>`<label><input type="radio" name="v" value="${v}">${court(v)}</label>`).join('')}<label><input type="radio" name="v" value="0">Offre seule</label></div></fieldset><p class="pt">Touchez le plus haut palier atteint, sans dépasser le montant payé. Sous ${court(r.min)}, pas de scan.</p><p class="etape">2. QR code du client</p><p class="err" role="alert"></p><button class="btn plein">Simuler le scan</button></form><div class="viseur" id="viseur" hidden>${blocQR()}<p>Scan en cours</p></div>`}
    <h2>Publier</h2><form id="f-pub" novalidate><div class="puces" role="group" aria-label="Type de message">${Object.entries(TYPES).map(([k,t],i)=>`<label><input type="radio" name="k" value="${k}"${i?'':' checked'}>${t}</label>`).join('')}</div>
     <label for="p-t">Titre</label><input id="p-t" maxlength="60" autocomplete="off"><label for="p-x">Détail (facultatif)</label><textarea id="p-x" rows="3" maxlength="240"></textarea>
     <label for="p-fin">Dernier jour (facultatif)</label><input id="p-fin" type="date" min="${paris().iso}"><p class="err" role="alert"></p><button class="btn plein">Publier</button><p class="pt">La publication s’affiche sur votre fiche. Seuls les habitants qui ont accepté la reçoivent en message.</p></form>
    <h2>Mes publications</h2>${L.map(p=>`<div class="asso">${message(p)}${p.fin&&p.fin<paris().iso?'<p class="pt">Terminée, plus affichée.</p>':''}<div class="acts"><button type="button" class="btn" data-act="retirer" data-id="${esc(p.id)}">Retirer de ma fiche</button></div></div>`).join('')||'<p class="pt">Aucune publication.</p>'}
    <h2>Ma cagnotte fidélité</h2><p class="pt">L’habitant a une seule carte pour tous les partenaires. Votre cagnotte ne se dépense que chez vous, et c’est vous qui la financez.</p><form id="f-fid" novalidate><label class="choix"><input type="checkbox" id="r-on"${r.on?' checked':''}><span>Participer à la carte commune</span></label>
-    <label for="r-taux">Part de l’achat créditée, en %</label><input id="r-taux" type="number" inputmode="decimal" min="0.5" max="50" step="0.5" value="${r.taux}"><label for="r-max">Plafond de cagnotte par client, en €</label><input id="r-max" type="number" inputmode="decimal" min="1" max="500" step="0.01" value="${r.max/100}"><p class="err" role="alert"></p><button class="btn plein">Enregistrer</button></form>
+    <label for="r-taux">Part de l’achat créditée, en %</label><input id="r-taux" type="number" inputmode="decimal" min="0.5" max="50" step="0.5" value="${r.taux}"><label for="r-min">Achat minimum, en €</label><input id="r-min" type="number" inputmode="decimal" min="1" max="500" step="0.01" value="${r.min/100}"><label for="r-max">Plafond de cagnotte par client, en €</label><input id="r-max" type="number" inputmode="decimal" min="1" max="500" step="0.01" value="${r.max/100}"><p class="err" role="alert"></p><button class="btn plein">Enregistrer</button></form>
    <h2>Mes offres</h2><ul class="offres">${offres(m,id,(o,i)=>`<button type="button" class="btn" data-act="oter-offre" data-v="${i}" aria-label="Retirer : ${esc(o.t)}">Retirer</button>`)||'<li>Aucune offre.</li>'}</ul>
    <form id="f-off" novalidate><label for="o-t">Nouvelle offre</label><input id="o-t" maxlength="60" autocomplete="off"><label for="o-v">Cagnotte nécessaire, en €</label><input id="o-v" type="number" inputmode="decimal" min="0.5" step="0.01"><p class="err" role="alert"></p><button class="btn plein">Ajouter l’offre</button></form>
-   <h2>Au comptoir</h2>${!r.on?'<p class="pt">Participez à la carte commune pour créditer un achat.</p>':!m.carte?'<p class="pt">L’habitant de cet appareil n’a pas encore la carte. Prenez-la dans « Mes commerçants » pour essayer.</p>':`<p>Client de démonstration : ${eur(pot(m,id))} de cagnotte chez vous.</p><form id="f-caisse" novalidate><label for="k-v">Montant de l’achat, en €</label><input id="k-v" type="number" inputmode="decimal" min="0.01" max="10000" step="0.01"><p class="err" role="alert"></p><button class="btn plein">Créditer l’achat</button></form>${dispo(m,id).length?`<p>Offres que ce client peut utiliser :</p><div class="acts">${r.offres.map((o,i)=>o.v<=pot(m,id)?`<button type="button" class="btn" data-act="offre" data-v="${i}">${esc(o.t)}</button>`:'').join('')}</div>`:''}`}
    <div class="acts" style="margin-top:22px"><a class="btn" href="#c-${id}">Voir ma fiche côté habitant</a></div>
    <h2>Recommencer</h2><p class="pt">Efface la carte, les choix, les réglages et les publications de la démonstration sur cet appareil.</p><button type="button" class="btn" data-act="zero">Remettre à zéro</button>`;
   const redit=t=>{commercant(t);V.querySelector('.dit').focus();V.querySelector('.dit').scrollIntoView({block:'center'})},faute=(f,t,c)=>{f.querySelector('.err').textContent=t;c.focus()};
-  $('gere').onchange=e=>{const m=com();m.gere=e.target.value;if(gardeC(m)){commercant();$('gere').focus()}else redit(PLEIN)};
+  $('gere').onchange=e=>{const m=com();m.gere=e.target.value;client=null;if(gardeC(m)){commercant();$('gere').focus()}else redit(PLEIN)};
   $('f-pub').onsubmit=e=>{e.preventDefault();const f=e.target,t=$('p-t').value.trim(),fin=$('p-fin').value,k=f.elements.k.value,m=com();
     if(!t)return faute(f,'Donnez un titre.',$('p-t'));if($('p-fin').validity.badInput||fin&&fin<paris().iso)return faute(f,'Le dernier jour doit être aujourd’hui ou plus tard.',$('p-fin'));
     const p={id:Date.now().toString(36),c:id,k,t,x:$('p-x').value.trim(),d:paris().iso,fin},oui=accepte(m,id,k);m.pubs.unshift(p);if(oui)m.recus.unshift({...p,lu:false});
     redit(gardeC(m)?'Publié sur votre fiche. '+(oui?'L’habitant de cet appareil a accepté : il trouve le message dans « Mes commerçants ».':'L’habitant de cet appareil n’a pas accepté ce type de message : il ne reçoit rien.'):PLEIN)};
   const regler=(x,t)=>{const m=com();m.regles[id]={...regle(m,id),...x};redit(gardeC(m)?t:PLEIN)},cents=i=>Math.round($(i).valueAsNumber*100);
-  $('f-fid').onsubmit=e=>{e.preventDefault();const f=e.target,taux=$('r-taux').valueAsNumber,max=cents('r-max'),haut=Math.max(0,...r.offres.map(o=>o.v));
-    if(!(taux>=.5&&taux<=50))return faute(f,'Choisissez entre 0,5 et 50 %.',$('r-taux'));if(!(max>=100&&max<=50000))return faute(f,'Choisissez un plafond entre 1 et 500 €.',$('r-max'));
+  $('f-fid').onsubmit=e=>{e.preventDefault();const f=e.target,taux=$('r-taux').valueAsNumber,min=cents('r-min'),max=cents('r-max'),haut=Math.max(0,...r.offres.map(o=>o.v));
+    if(!(taux>=.5&&taux<=50))return faute(f,'Choisissez entre 0,5 et 50 %.',$('r-taux'));if(!(min>=100&&min<=50000))return faute(f,'Choisissez un minimum entre 1 et 500 €.',$('r-min'));if(!(max>=100&&max<=50000))return faute(f,'Choisissez un plafond entre 1 et 500 €.',$('r-max'));
     if(max<haut)return faute(f,`Une de vos offres demande ${eur(haut)}. Relevez le plafond ou retirez l’offre.`,$('r-max'));
-    regler({on:$('r-on').checked,taux,max},'Cagnotte enregistrée.')};
+    regler({on:$('r-on').checked,taux,min,max},'Cagnotte enregistrée.')};
   $('f-off').onsubmit=e=>{e.preventDefault();const f=e.target,t=$('o-t').value.trim(),v=cents('o-v');if(!t)return faute(f,'Décrivez l’offre.',$('o-t'));if(!(v>=50&&v<=r.max))return faute(f,`Choisissez entre ${eur(50)} et votre plafond de ${eur(r.max)}.`,$('o-v'));
     regler({offres:[...r.offres,{t,v}].sort((a,b)=>a.v-b.v)},'Offre ajoutée.')};
-  if($('f-caisse'))$('f-caisse').onsubmit=e=>{e.preventDefault();const v=cents('k-v'),m=com();if(!(v>0&&v<=1e6))return faute(e.target,'Indiquez le montant de l’achat.',$('k-v'));const t=geste(m,'achat',id,v);redit(gardeC(m)?t:PLEIN)};
+  if($('f-caisse'))$('f-caisse').onsubmit=e=>{e.preventDefault();const f=e.target,x=f.elements.v.value;if(!x)return faute(f,'Touchez d’abord un palier.',f.elements.v[0]);
+    f.hidden=true;const z=$('viseur');z.hidden=false;z.scrollIntoView({block:'center'});
+    setTimeout(()=>{if(!z.isConnected||$('v-commercant').hidden)return;const m=com();client=id;const t=+x?geste(m,'achat',id,+x):'Client reconnu.';redit(gardeC(m)?t:PLEIN)},1200)};
   V.onclick=e=>{const b=e.target.closest('[data-act]'),a=b?.dataset.act;if(!a)return;let m=com(),t='';
     if(a==='retirer'){m.pubs=m.pubs.filter(p=>p.id!==b.dataset.id);t='Publication retirée de votre fiche. Les messages déjà reçus restent chez l’habitant.'}
+    if(a==='suivant'){client=null;return redit('Prêt pour le client suivant.')}
     if(a==='oter-offre')return regler({offres:r.offres.filter((_,i)=>i!==+b.dataset.v)},'Offre retirée.');
     if(a==='offre')t=geste(m,a,id,+b.dataset.v);
-    if(a==='zero'){try{localStorage.removeItem(CLEC);return redit('La démonstration repart de zéro.')}catch{return redit(PLEIN)}}
+    if(a==='zero'){client=null;try{localStorage.removeItem(CLEC);return redit('La démonstration repart de zéro.')}catch{return redit(PLEIN)}}
     redit(gardeC(m)?t:PLEIN)}}
 
 // Signalement : l'appli rédige, la personne envoie
