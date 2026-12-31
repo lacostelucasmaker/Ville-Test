@@ -1,5 +1,5 @@
 // Réseau d'abord, copie locale si le réseau manque. Change le numéro pour vider l'ancienne copie.
-const C='voreppe-15',F=['./','index.html','style.css','app.js','contenu.json','info-flash.txt','manifest.webmanifest','icons/icone-192.png','icons/icone-512.png',
+const C='voreppe-16',F=['./','index.html','style.css','app.js','contenu.json','info-flash.txt','manifest.webmanifest','icons/icone-192.png','icons/icone-512.png',
   ...['index.html','leaflet.css','leaflet.js','MarkerCluster.css','leaflet.markercluster.js','lieux.json','pistes.json','cyclo.json','transports.json','isere.json','capv.json','parkings.json','velo.json','randos.json'].map(f=>'carte/'+f)];
 // Fonds de carte IGN déjà vus : gardés à part, les plus anciens partent au-delà de MAX
 const T='tuiles-ign',MAX=400;let n=0;
