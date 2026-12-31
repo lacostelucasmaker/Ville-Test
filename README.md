@@ -7,3 +7,5 @@ Prototype non officiel d'application pour la ville de Voreppe. Ce n'est pas un s
 - « Mon compte » est un espace local : données gardées dans le navigateur de l'appareil, jamais envoyées.
 - Aucun compte en ligne, aucun serveur, aucun signalement envoyé.
 - À chaque publication, changer le numéro de version dans `sw.js` pour vider l'ancienne copie des téléphones.
+- `carte/` est une copie de la carte interactive de Voreppe, sans mode gestion. Elle ne suit pas toute seule les modifications de la carte d'origine.
+- Sources de la carte : fonds et altitudes IGN (Géoplateforme), lieux et pistes © contributeurs OpenStreetMap, transports SNCF et Mobilités M, randonnées des offices de tourisme. Bibliothèques : Leaflet 1.9.4 (BSD-2-Clause) et Leaflet.markercluster 1.5.3 (MIT).

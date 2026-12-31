@@ -1,6 +1,15 @@
 // Réseau d'abord, copie locale si le réseau manque. Change le numéro pour vider l'ancienne copie.
-const C='voreppe-9',F=['./','index.html','style.css','app.js','contenu.json','manifest.webmanifest','icons/icone-192.png','icons/icone-512.png'];
+const C='voreppe-10',F=['./','index.html','style.css','app.js','contenu.json','manifest.webmanifest','icons/icone-192.png','icons/icone-512.png',
+  ...['index.html','leaflet.css','leaflet.js','MarkerCluster.css','leaflet.markercluster.js','lieux.json','pistes.json','cyclo.json','transports.json','isere.json','capv.json','parkings.json','velo.json','randos.json'].map(f=>'carte/'+f)];
+// Fonds de carte IGN déjà vus : gardés à part, les plus anciens partent au-delà de MAX
+const T='tuiles-ign',MAX=400;let n=0;
+async function tuile(e){const c=await caches.open(T).catch(()=>null),x=await c?.match(e.request);if(x)return x;
+  const r=await fetch(e.request);
+  if(r.ok&&c){const y=r.clone();e.waitUntil(c.put(e.request,y).then(async()=>{if(++n%20)return;const k=await c.keys();await Promise.all(k.slice(0,Math.max(0,k.length-MAX)).map(q=>c.delete(q)))}).catch(()=>{}))}
+  return r}
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('voreppe-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET')return;
+  if(u.hostname==='data.geopf.fr')return e.respondWith(tuile(e));
+  if(u.origin!==location.origin)return;
   e.respondWith(fetch(r).then(x=>{if(x.ok){const y=x.clone();e.waitUntil(caches.open(C).then(c=>c.put(r,y)))}return x}).catch(()=>caches.match(r,{ignoreSearch:true}).then(x=>x||(r.mode==='navigate'?caches.match('index.html'):Response.error()))))});
