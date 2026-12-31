@@ -1,0 +1,45 @@
+{
+"rubriques":{
+"demarches":{"t":"Démarches et mairie","de":["Mairie"]},
+"famille":{"t":"Enfance et jeunesse","de":["Education - jeunesse","Petite enfance"]},
+"solidarite":{"t":"Solidarité et seniors","de":["Solidarité et lien social"]},
+"bouger":{"t":"Se déplacer","de":["Mobilités"]},
+"cadre":{"t":"Cadre de vie","de":["Cadre de vie / Environnement"]},
+"securite":{"t":"Sécurité et risques","de":["Risques, prévention et sécurité"]},
+"loisirs":{"t":"Culture, sport, loisirs","de":["Culture, sports et loisirs","Associations","Cinéma Le Cap"]},
+"vie":{"t":"Vie municipale","de":["Vie institutionnelle","Démocratie locale","Expression politique"]},
+"projets":{"t":"Projets","de":["Projets"]},
+"decouvrir":{"t":"Découvrir Voreppe","de":["Bienvenue à Voreppe"]}
+},
+"forcer":{
+"/vos-demarches":"demarches","/mairie-pratique":"demarches","/numeros-utiles":"demarches","/offres-demploi-et-candidatures":"demarches","/commande-publique":"vie",
+"/urbanisme":"demarches","/elections":"demarches","/deplacemenents":"bouger","/reglementations-de-voirie":"vie","/lien-social-et-solidarite":"solidarite","/coup-de-pouce-aux-18-25-ans":"famille",
+"/espace-sportif-en-libre-acces":"loisirs","/sentier-ludique-et-artistique":"loisirs","/actualites/modification-ndeg4-du-plu":"projets","/amenagement-chapays-champ-de-la-cour":"projets",
+"/atlas-biodiversite":"projets","/volouise-un-espace-public-plus-qualitatif":"projets","/zones-dacceleration-des-energies-renouvelables":"projets"
+},
+"mots":{"/inscriptions-restauration-scolaire-periscolaire":"cantine garderie centre de loisirs","/dechets":"poubelles ordures bac jaune recyclage déchetterie encombrants","/deplacemenents":"transports","/ccas":"aide sociale rsa","/stationnement":"parking garer","/logement-social-0":"hlm","/lutte-contres-les-insectes":"guêpes moustiques nid","/nuisances-sonores":"bruit tondeuse voisin","/police-municipale":"sécurité cambriolage vol","/bus-et-ter":"train gare transports"},
+"ignorer":["/","/arretes-municipaux-departementaux-et-prectoraux","/actualites","/agenda","/annuaire-des-associations","/localiser-un-equipement","/programme-du-cinema","/programme-du-cinema-le-cap","/deliberations","/deliberations-du-ccas","/actes-administratifs","/petite-enfance","/accessibilite","/mentions-legales","/politique-de-confidentialite","/plan-de-ville-et-guide-pratique","/nous-contacter"],
+"numeros":[
+{"n":"Samu","t":"15","g":1},{"n":"Police, gendarmerie","t":"17","g":1},{"n":"Pompiers","t":"18","g":1},{"n":"Urgence, sourds et malentendants","t":"114","g":1},{"n":"Samu social","t":"115","g":1},{"n":"Enfants disparus","t":"116 000","g":1},
+{"n":"Mairie, accueil et objets trouvés","t":"04 76 50 47 47"},
+{"n":"Affaires générales, état civil","t":"04 76 50 47 00"},
+{"n":"Police municipale","t":"04 76 50 86 80","i":"Du lundi au vendredi"},
+{"n":"CCAS","t":"04 76 50 81 26"},
+{"n":"Déchets et déchèteries","t":"0 800 508 892","i":"Pays Voironnais, numéro vert"},
+{"n":"Panne d’éclairage public","t":"0 805 295 805","i":"Numéro vert"},
+{"n":"Eau et assainissement, urgences","t":"04 76 67 60 20","i":"Pays Voironnais"},
+{"n":"Urgence gaz","t":"0 800 47 33 33"},
+{"n":"Dépannage électricité (Enedis)","t":"09 726 750 38"},
+{"n":"Pharmacie de garde","t":"3915"},
+{"n":"Animal errant, SPA du Nord Isère","t":"04 78 38 71 72"},
+{"n":"Hôpital de Voiron","t":"04 76 76 75 75"}
+],
+"signal":[
+{"id":"voirie","t":"Route, trottoir","q":"Espace public (voirie, propreté, environnement)"},
+{"id":"proprete","t":"Propreté, dépôt sauvage","q":"Espace public (voirie, propreté, environnement)"},
+{"id":"lumiere","t":"Éclairage public","tel":"0 805 295 805","q":"Service éclairage, numéro vert gratuit"},
+{"id":"bac","t":"Collecte, bac","tel":"0 800 508 892","q":"Pays Voironnais, numéro vert"},
+{"id":"vert","t":"Arbre, espace vert","q":"Espace public (voirie, propreté, environnement)"},
+{"id":"securite","t":"Stationnement, sécurité","tel":"04 76 50 86 80","q":"Police municipale, du lundi au vendredi"},
+{"id":"autre","t":"Autre","q":"le service concerné"}
+]}
