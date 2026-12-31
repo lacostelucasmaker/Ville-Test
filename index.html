@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Appli Voreppe, prototype</title>
-<meta name="claude:search" content="Prototype non officiel d'application mobile pour la ville de Voreppe : actualités, agenda, séances de cinéma, carte interactive, démarches, équipements, associations, vie municipale, numéros utiles et préparation d'un signalement. Une recherche couvre tout. Navigation par onglets en bas sur téléphone, en haut sur ordinateur, avec un paysage illustré de Chartreuse à l'accueil. Appli de commune, services municipaux.">
+<meta name="claude:search" content="Prototype non officiel d'application mobile pour la ville de Voreppe : actualités, agenda, séances de cinéma, carte interactive, démarches, équipements, associations, vie municipale, numéros utiles, météo avec vigilance et préparation d'un signalement. Une recherche couvre tout. Navigation par onglets en bas sur téléphone, en haut sur ordinateur, avec un paysage illustré de Chartreuse à l'accueil. Appli de commune, services municipaux.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0E2A33">
@@ -19,6 +19,7 @@
 <main id="contenu" tabindex="-1">
 
 <section id="v-accueil" class="vue">
+  <button type="button" class="vigi" id="vigi" aria-haspopup="dialog" hidden></button>
   <section class="flash" id="flash" aria-label="Info flash" hidden></section>
   <div class="hero">
     <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -62,7 +63,7 @@
       <path fill="var(--b3)" d="M0 586c200-10 420 6 640-1s380-8 560 1v14H0z"/>
     </svg>
     <div class="regl"><button type="button" id="ton"></button><button type="button" id="pause" aria-pressed="false" aria-label="Mettre le paysage en pause"></button></div>
-    <div class="titre"><h1>Voreppe</h1><p id="etat" role="status"></p></div>
+    <div class="titre"><h1>Voreppe</h1><p id="etat" role="status"></p><br><button type="button" id="meteo" aria-haspopup="dialog"></button></div>
   </div>
   <div class="cadre">
     <a class="bonjour" id="bonjour" href="#compte" hidden></a>
@@ -145,6 +146,8 @@
 </div></section>
 
 </main>
+<dialog id="m-fen" aria-labelledby="m-titre"><div class="m-tete"><h2 id="m-titre">Météo à Voreppe</h2><button type="button" class="btn" id="m-ferme">Fermer</button></div><div id="m-corps"></div>
+<p class="pt">Prévisions : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/" target="_blank" rel="noopener">MeteoAlarm</a>. Un délai est possible : en cas de danger, seul le site officiel fait foi.</p></dialog>
 <script src="app.js"></script>
 </body>
 </html>

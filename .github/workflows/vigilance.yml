@@ -1,0 +1,32 @@
+# Relève la vigilance météo de l'Isère toutes les 30 minutes environ et la range dans la branche « donnees ».
+# Aucune clé, aucun secret. Pour l'arrêter : onglet Actions, « Vigilance météo », menu …, Disable workflow.
+name: Vigilance météo
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/vigilance.yml', '.github/robot/**']
+permissions:
+  contents: write
+concurrency: vigilance
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Relever puis publier
+        run: |
+          mkdir -p /tmp/sortie
+          git fetch --depth=1 origin donnees && git show FETCH_HEAD:vigilance.json > /tmp/ancienne.json || echo "Premier relevé"
+          python3 .github/robot/vigilance.py /tmp/sortie/vigilance.json /tmp/ancienne.json
+          cd /tmp/sortie
+          git init -q -b donnees
+          git add vigilance.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Relevé météo"
+          # La branche ne garde que le dernier relevé
+          git push -qf "https://x-access-token:${JETON}@github.com/${GITHUB_REPOSITORY}.git" donnees
+        env:
+          JETON: ${{ github.token }}
