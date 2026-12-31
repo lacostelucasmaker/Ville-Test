@@ -64,6 +64,7 @@
     <div class="titre"><h1>Voreppe</h1><p id="etat" role="status"></p></div>
   </div>
   <div class="cadre">
+    <a class="bonjour" id="bonjour" href="#compte" hidden></a>
     <form class="cherche" id="ch-accueil" role="search"><input id="q0" type="search" placeholder="Piscine, passeport…" aria-label="Chercher dans toute l’appli" autocomplete="off"><button class="btn plein">Chercher</button></form>
     <div class="rapides" id="rapides"></div>
     <div class="deux">
@@ -110,13 +111,31 @@
   <p>L’appli rédige votre message et vous indique le bon service. Rien n’est envoyé à votre place. En cas de danger, appelez le 17, le 18 ou le 112.</p>
   <form id="sig" novalidate>
     <fieldset><legend>De quoi s’agit-il ?</legend><div class="puces" id="types"></div></fieldset>
-    <label for="ou">Où est-ce ?</label><input id="ou" placeholder="Numéro, rue, repère" autocomplete="off">
+    <label for="ou">Où est-ce ?</label><input id="ou" placeholder="Numéro, rue, repère" autocomplete="off"><button type="button" class="btn mon-ad" id="mon-ad" hidden>Utiliser mon adresse</button>
     <label for="quoi">Que se passe-t-il ?</label><textarea id="quoi" rows="4"></textarea>
     <label for="photo">Photo (facultatif)</label><input id="photo" type="file" accept="image/*"><img id="apercu" alt="Aperçu de votre photo" hidden>
     <p id="err" role="alert"></p>
     <button class="btn plein">Préparer mon signalement</button>
   </form>
   <div id="pret" tabindex="-1" hidden></div>
+</div></section>
+
+<section id="v-compte" class="vue" hidden><div class="cadre etroit">
+  <h1 id="salut">Mon compte</h1>
+  <p id="dit-compte" role="status" tabindex="-1"></p>
+  <div class="infos"><p>Cet espace reste sur cet appareil.</p>Pas de mot de passe, rien n’est envoyé à la mairie. Toute personne qui utilise cet appareil peut le lire. Il disparaît si vous videz les données du navigateur.</div>
+  <h2>Mes favoris</h2><ul class="liste favs" id="favs"></ul>
+  <h2>Mes signalements</h2><div id="sigs"></div>
+  <h2>Mes comptes en ligne</h2><p class="pt">Ces services ont chacun leur propre connexion, en dehors de l’appli.</p><ul class="liste" id="enligne"></ul>
+  <h2>Mes infos</h2>
+  <form id="infos-moi">
+    <label for="nom">Prénom (facultatif)</label><input id="nom" maxlength="40" autocomplete="given-name">
+    <label for="ad">Adresse (facultatif)</label><input id="ad" maxlength="120" autocomplete="street-address" aria-describedby="ad-aide"><p class="pt" id="ad-aide">Pour remplir plus vite le lieu d’un signalement.</p>
+    <button class="btn plein">Enregistrer</button>
+  </form>
+  <h2>Effacer mon espace</h2><p class="pt">Prénom, adresse, favoris et signalements, brouillon compris.</p>
+  <button type="button" class="btn" id="efface">Tout effacer</button>
+  <div class="acts" id="sur" hidden><button type="button" class="btn danger" id="oui">Oui, tout effacer</button><button type="button" class="btn" id="non">Annuler</button></div>
 </div></section>
 
 </main>
