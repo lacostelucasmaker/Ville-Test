@@ -484,7 +484,7 @@ $('q').addEventListener('focus',()=>{if(petit())panneau('plein')});
 $('bascule').onclick=()=>bascule(!$('app').classList.contains('carte'));
 
 // Signaler une erreur : la base n'est pas servie aux visiteurs non connectés, donc on prépare un e-mail
-const SIG_MAIL='lucas.lacoste@ville-voreppe.fr',SIG_PAGE=location.href.split(/[?#]/)[0];
+const SIG_MAIL='',SIG_PAGE=location.href.split(/[?#]/)[0];
 let sig=null;
 const sigTypes=p=>estU(p.cat)?['Mauvais emplacement','N’existe plus','Informations fausses','Autre']:['Horaires','Adresse ou emplacement','Téléphone ou site web','Fermé définitivement','Autre'];
 function sigTexte(){const p=sig.p;return['Bonjour,','','Je signale une erreur sur la carte de Voreppe.','','Lieu : '+p.nom,p.adresse&&'Adresse affichée : '+p.adresse,'Repère : '+p.id,'Carte : '+SIG_PAGE+'#lieu-'+p.id,sig.t&&'Problème : '+sig.t,sig.d.trim()&&'Précisions : '+sig.d.trim()].filter(x=>x||x==='').join('\n')}
@@ -496,7 +496,7 @@ function signale(p,t='',d=''){if(!p)return;sig={p,t,d};
   <label class="lab" for="sigd">Quelle est la bonne information ?</label><textarea id="sigd" maxlength="500" placeholder="Exemple : fermé le lundi depuis septembre">${esc(d)}</textarea>
   <div class="acts"><a class="btn main" id="siga">Préparer l’e-mail</a><button type="button" class="btn" data-s="msg">Copier le message</button><button type="button" class="btn" data-s="non">Fermer</button></div>
   <p id="sigdit" role="status"></p>
-  <p class="aide">Votre messagerie s’ouvre avec le message prêt. C’est vous qui l’envoyez. Rien ne s’ouvre ? Copiez le message et envoyez-le à <span class="ad">${esc(SIG_MAIL)}</span></p>`;
+  <p class="aide">Votre messagerie s’ouvre avec le message prêt. ${SIG_MAIL?`C’est vous qui l’envoyez, à <span class="ad">${esc(SIG_MAIL)}</span>.`:`Envoyez-le à la personne qui vous a donné le lien de l’appli.`} Rien ne s’ouvre ? Copiez le message.</p>`;
   sigMaj();if(!$('sig').open)$('sig').showModal()}
 $('fiche').addEventListener('click',e=>{if('sig'in e.target.dataset)signale(L0.find(p=>p.id===sel))});
 $('sig').addEventListener('input',e=>{if(e.target.name==='sigr')sig.t=e.target.value;if(e.target.id==='sigd')sig.d=e.target.value;sigMaj()});
