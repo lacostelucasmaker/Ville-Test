@@ -7,11 +7,11 @@ const ico=p=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const ext='target="_blank" rel="noopener"',tel=t=>'tel:'+t.replace(/[\s.]/g,'');
 const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 const I={accueil:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',agenda:'<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>',carte:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',services:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',signaler:'<path d="M12 4 2.500 20h19zM12 10v4M12 17v.1"/>',tel:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',film:'<path d="M3 5h18v14H3zM8 5v14M16 5v14M3 12h18"/>',bac:'<path d="M5 7h14l-1.500 13h-11zM3 7h18M9 7V4h6v3"/>',lieu:'<path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',gens:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>',compte:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>',commerce:'<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"/>',alerte:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>'};
-const VUES={accueil:'Accueil',agenda:'Agenda',carte:'Carte',services:'Infos',signaler:'Signaler',compte:'Compte'};
+const VUES={accueil:'Accueil',commerces:'Commerces',agenda:'Agenda',carte:'Carte',services:'Infos',signaler:'Signaler'};
 // Un raccourci peut viser une partie précise d'une vue
-const AUTRES={commerces:'Mes commerçants',commercant:'Espace commerçant'};
-const DANS={numeros:'services',cine:'agenda'};
-$('nav').innerHTML=Object.entries(VUES).map(([k,n])=>`<a href="#${k}">${ico(I[k])}${n}</a>`).join('');
+const AUTRES={compte:'Mon compte',commercant:'Espace commerçant'};
+const DANS={numeros:'services',cine:'agenda',qr:'commerces'};
+$('nav').innerHTML=Object.entries(VUES).map(([k,n])=>`<a href="#${k}">${ico(I[k==='commerces'?'commerce':k])}${n}</a>`).join('');$('lien-compte').innerHTML=ico(I.compte);
 $('rapides').innerHTML=[['signaler','signaler','Signaler un problème'],['numeros','tel','Numéros utiles'],['r-demarches','services','Démarches'],['p-dechets','bac','Déchets et tri'],['cine','film','Séances de cinéma'],['r-lieux','lieu','Lieux et équipements'],['associations','gens','Associations'],['p-recevoir-les-alertes','alerte','Recevoir les alertes']]
   .map(([h,i,t])=>`<a href="#${h}">${ico(I[i])}${t}</a>`).join('');
 
@@ -72,19 +72,20 @@ async function carte(){if(carteLue)return;carteLue=true;
 const lu={};let ici=location.hash;
 function va(){lu[ici]=$('contenu').scrollTop;const avant=ici;ici=location.hash;
   const h=ici.slice(1),sous=/^(p|r|c)-|^associations$/.test(h)&&D,v=sous?'page':DANS[h]||(VUES[h]||AUTRES[h]?h:'accueil');
-  const p=PAR[h],onglet=AUTRES[v]?'services':v!=='page'?v:['agenda','films'].includes(p?.k)?'agenda':'services';
+  const p=PAR[h],onglet=v==='commercant'||h.startsWith('c-')?'commerces':v!=='page'?v:['agenda','films'].includes(p?.k)?'agenda':'services';
   for(const k of [...Object.keys(VUES),...Object.keys(AUTRES),'page'])$('v-'+k).hidden=k!==v;
-  for(const a of $('nav').children){const on=a.hash==='#'+onglet;on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
+  for(const a of [...$('nav').children,$('lien-compte')]){const on=a.hash==='#'+onglet;on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
   if(v==='carte')carte();
   if(v==='compte')compte();
-  if(v==='accueil'){bonjour();tuile()}
-  if(v==='commerces')commerces();
+  if(v==='accueil'){bonjour();vitrine()}
+  if(v==='commerces'){commerces();if(h==='qr'&&$('qr'))$('qr').open=true}
+  pastille();
   if(v==='commercant'){client=null;commercant()}
   if(v==='signaler')$('mon-ad').hidden=!moi().ad;
   $('retour').hash=h.startsWith('c-')?'commerces':'services';
   if(v==='page')page(h,avant);
   document.title=(v==='page'?$('page').querySelector('h1')?.textContent||'Page':v==='compte'?'Mon compte':VUES[v]||AUTRES[v])+' | Appli Voreppe, prototype';
-  if(DANS[h])$(h).scrollIntoView();else if(ouvrir!==null&&$('s'+ouvrir)){$('s'+ouvrir).open=true;$('s'+ouvrir).scrollIntoView()}else $('contenu').scrollTop=retour?lu[ici]||0:0;
+  if(DANS[h]&&$(h))$(h).scrollIntoView();else if(ouvrir!==null&&$('s'+ouvrir)){$('s'+ouvrir).open=true;$('s'+ouvrir).scrollIntoView()}else $('contenu').scrollTop=retour?lu[ici]||0:0;
   ouvrir=null;retour=false}
 let retour=false;addEventListener('popstate',()=>{retour=!clic;clic=false});let clic=false;
 addEventListener('click',e=>{if(e.target.closest?.('a[href^="#"]')){clic=true;const s=e.target.closest('[data-s]');ouvrir=s?+s.dataset.s:null;setTimeout(()=>clic=false,300)}},true);
@@ -207,7 +208,7 @@ $('v-compte').addEventListener('click',async e=>{const b=e.target.closest('butto
   else if(k.copie){try{await navigator.clipboard.writeText(m.sig[+k.copie].x);b.textContent='Copié'}catch{b.textContent='Copie impossible'}}
   else if(b.id==='efface'){b.hidden=true;$('sur').hidden=false;$('non').focus()}
   else if(b.id==='non'){$('sur').hidden=true;$('efface').hidden=false;$('efface').focus()}
-  else if(b.id==='oui'){let ok=true;try{localStorage.removeItem(CLE);localStorage.removeItem('voreppe-signal');localStorage.removeItem(CLEC)}catch{ok=false}$('sig').reset();$('photo').onchange?.();$('pret').hidden=true;$('pret').innerHTML='';redit(ok?'Votre espace est effacé de cet appareil.':PLEIN)}});
+  else if(b.id==='oui'){let ok=true;try{localStorage.removeItem(CLE);localStorage.removeItem('voreppe-signal');localStorage.removeItem(CLEC);pastille()}catch{ok=false}$('sig').reset();$('photo').onchange?.();$('pret').hidden=true;$('pret').innerHTML='';redit(ok?'Votre espace est effacé de cet appareil.':PLEIN)}});
 $('infos-moi').onsubmit=e=>{e.preventDefault();const m=moi();m.nom=$('nom').value.trim();m.ad=$('ad').value.trim();redit(garder(m)?'Enregistré sur cet appareil.':PLEIN)};
 
 // QR code version 2, correction M, masque 0 : 26 caractères au plus. Assez pour un numéro de carte.
@@ -246,7 +247,7 @@ const DEPART=[{id:'ex1',c:'boulangerie',k:'promo',t:'Exemple : trois croissants 
 function com(){let m={};try{m=JSON.parse(localStorage.getItem(CLEC))||{}}catch{}
   const o=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},l=(x,d)=>Array.isArray(x)?x:d;
   return{carte:o(m.carte).pots?{pots:o(m.carte.pots),mvts:l(m.carte.mvts,[]).filter(x=>boutique(x?.c))}:null,accord:o(m.accord),regles:o(m.regles),pubs:l(m.pubs,DEPART.slice()),recus:l(m.recus,[]),gere:boutique(m.gere)?m.gere:BOUT[0].id}}
-const gardeC=m=>{try{localStorage.setItem(CLEC,JSON.stringify(m));return true}catch{return false}};
+const gardeC=m=>{try{localStorage.setItem(CLEC,JSON.stringify(m));pastille();return true}catch{return false}};
 const regle=(m,id)=>({...boutique(id).r,...m.regles[id]});
 const pubs=(m,id)=>m.pubs.filter(p=>p.c===id&&(!p.fin||p.fin>=paris().iso));
 const accepte=(m,id,k)=>m.accord[id]?.[k]===true;
@@ -269,18 +270,23 @@ function geste(m,act,id,v){
     note(`Achat, palier ${court(v)}`,g);return`${eur(g)} ajoutés à la cagnotte ${b}.`+(p+g>=x.max?' Plafond atteint.':'')}
   if(act==='offre'){const o=x.offres[v];if(!o||o.v>p)return'Cagnotte insuffisante pour cette offre.';note(o.t,-o.v);return`${o.t}. Il reste ${eur(p-o.v)} dans la cagnotte ${b}.`}
   return''}
-function tuile(){const m=com(),n=m.recus.filter(x=>!x.lu).length,k=m.carte?BOUT.filter(b=>regle(m,b.id).on).reduce((s,b)=>s+dispo(m,b.id).length,0):0;
-  $('tuile-com').innerHTML=`${ico(I.commerce)}<span>Mes commerçants<small>${n?`${n} nouveau${n>1?'x':''} message${n>1?'s':''}`:m.carte?(k?`${k} offre${k>1?'s':''} disponible${k>1?'s':''} sur ma carte`:'Ma carte commune'):'Fidélité et promotions, en démonstration'}</small></span>`}
+function vitrine(){const m=com(),n=m.recus.filter(x=>!x.lu).length,p=m.pubs.find(p=>p.k==='promo'&&boutique(p.c)&&(!p.fin||p.fin>=paris().iso)),
+  k=m.carte?BOUT.filter(b=>regle(m,b.id).on).reduce((s,b)=>s+dispo(m,b.id).length,0):0;
+  $('vitrine').innerHTML=`<h2>${ico(I.commerce)}Mes commerçants</h2><p>${n?`${n} nouveau${n>1?'x':''} message${n>1?'s':''} de vos commerces.`:k?`${k} offre${k>1?'s':''} disponible${k>1?'s':''} sur votre carte.`:m.carte?'Votre carte commune est prête.':'Une seule carte de fidélité, une cagnotte chez chaque commerce.'}</p>
+   <div class="acts"><a class="btn clair" href="#${m.carte?'qr':'commerces'}">${m.carte?'Mon QR code':'Découvrir la carte'}</a>${m.carte?'<a class="btn" href="#commerces">Voir les commerces</a>':''}</div>
+   ${p?`<a class="promo" href="#c-${esc(p.c)}"><small>Promotion, ${esc(boutique(p.c).t)}</small>${esc(p.t)}</a>`:''}<small>Démonstration, commerces fictifs.</small>`}
+// Point orange sur l'onglet quand un message attend
+function pastille(){const a=$('nav').querySelector('[href="#commerces"]'),n=com().recus.some(x=>!x.lu);a.classList.toggle('point',n);n?a.setAttribute('aria-label','Commerces, nouveau message'):a.removeAttribute('aria-label')}
 const message=p=>`<b>${esc(p.t)}</b>${p.x?`<p>${esc(p.x)}</p>`:''}<small>${esc([TYPES[p.k],p.d&&'publiée le '+long(p.d),p.fin&&'jusqu’au '+long(p.fin)].filter(Boolean).join(', '))}</small>`;
 
 // Côté habitant : la liste
 function commerces(dit=''){const m=com(),V=$('v-commerces').firstElementChild;
   V.innerHTML=`<h1>Mes commerçants</h1><p class="dit" role="status" tabindex="-1">${esc(dit)}</p>${DEMO}<h2>Ma carte de fidélité</h2>`
-   +(m.carte?`<div class="fid"><p>Ma carte commune</p><ul>${BOUT.filter(b=>regle(m,b.id).on||pot(m,b.id)).map(b=>{const x=regle(m,b.id),k=dispo(m,b.id).length;return`<li><a href="#c-${b.id}"><span>${esc(b.t)}</span><strong>${eur(pot(m,b.id))}</strong>${jauge(m,b.id)}<small>${!x.on?'Ne participe plus':k?`${k} offre${k>1?'s':''} disponible${k>1?'s':''}`:`Plafond ${eur(x.max)}`}</small></a></li>`}).join('')}</ul></div><details class="montre"><summary><span>Montrer mon QR code</span></summary>${blocQR()}<p class="pt">À présenter en caisse. Il ne contient qu’un numéro, sans votre nom, et change chaque minute. Ici, il ne sert qu’à la démonstration.</p></details><p class="pt">Chaque cagnotte se dépense dans son commerce.</p>`
+   +(m.carte?`<div class="fid"><p>Ma carte commune</p><ul>${BOUT.filter(b=>regle(m,b.id).on||pot(m,b.id)).map(b=>{const x=regle(m,b.id),k=dispo(m,b.id).length;return`<li><a href="#c-${b.id}"><span>${esc(b.t)}</span><strong>${eur(pot(m,b.id))}</strong>${jauge(m,b.id)}<small>${!x.on?'Ne participe plus':k?`${k} offre${k>1?'s':''} disponible${k>1?'s':''}`:`Plafond ${eur(x.max)}`}</small></a></li>`}).join('')}</ul></div><details class="montre" id="qr"><summary><span>Montrer mon QR code</span></summary>${blocQR()}<p class="pt">À présenter en caisse. Il ne contient qu’un numéro, sans votre nom, et change chaque minute. Ici, il ne sert qu’à la démonstration.</p></details><p class="pt">Chaque cagnotte se dépense dans son commerce.</p>`
      +(m.carte.mvts.length?`<details><summary><span>Derniers mouvements</span></summary><ul class="passages">${m.carte.mvts.map(x=>`<li>${esc(boutique(x.c).t)}, ${esc(long(x.d))}<small>${esc(x.t)} : ${x.n>0?'+':'−'}${eur(Math.abs(x.n))}</small></li>`).join('')}</ul></details>`:'')+'<div class="acts" style="margin-top:14px"><button type="button" class="btn" data-act="rendre">Supprimer ma carte</button></div>':PRENDRE)
    +`<h2>Mes messages</h2>${m.recus.map(p=>`<div class="asso${p.lu?'':' neuf'}"><small>${p.lu?'':'Nouveau. '}${esc(boutique(p.c)?.t)}</small>${message(p)}<div class="acts"><a class="btn" href="#c-${esc(p.c)}">Voir le commerce</a><button type="button" class="btn" data-act="jeter" data-id="${esc(p.id)}">Supprimer</button></div></div>`).join('')||'<p class="pt">Aucun message. Vous n’en recevez que des commerces que vous avez acceptés, sur leur fiche.</p>'}`
    +`<h2>Commerces partenaires</h2><ul class="liste">${BOUT.map(b=>{const n=pubs(m,b.id).filter(p=>p.k==='promo').length;return rang('c-'+b.id,b.t,[b.c,regle(m,b.id).on?'carte commune':'hors carte commune',n&&`${n} promotion${n>1?'s':''}`].filter(Boolean).join(', '))}).join('')}</ul>`
-   +`<div class="bande"><h2>Vous êtes commerçant ?</h2><p>Réglez votre cagnotte et vos offres, publiez une promotion.</p><a class="btn" href="#commercant">Essayer l’espace commerçant</a></div>`;
+   +`<p class="pt pro">Vous êtes commerçant ? <a href="#commercant">Ouvrir l’espace commerçant</a></p>`;
   if(m.recus.some(p=>!p.lu)){m.recus.forEach(p=>p.lu=true);gardeC(m)}}
 
 // Côté habitant : la fiche d'un commerce
@@ -340,7 +346,7 @@ function commercant(dit=''){const m=com(),id=m.gere,r=regle(m,id),L=m.pubs.filte
     if(a==='suivant'){client=null;return redit('Prêt pour le client suivant.')}
     if(a==='oter-offre')return regler({offres:r.offres.filter((_,i)=>i!==+b.dataset.v)},'Offre retirée.');
     if(a==='offre')t=geste(m,a,id,+b.dataset.v);
-    if(a==='zero'){client=null;try{localStorage.removeItem(CLEC);return redit('La démonstration repart de zéro.')}catch{return redit(PLEIN)}}
+    if(a==='zero'){client=null;try{localStorage.removeItem(CLEC);pastille();return redit('La démonstration repart de zéro.')}catch{return redit(PLEIN)}}
     redit(gardeC(m)?t:PLEIN)}}
 
 // Signalement : l'appli rédige, la personne envoie

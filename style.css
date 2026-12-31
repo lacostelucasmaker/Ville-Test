@@ -130,7 +130,6 @@ dl{margin:0}dl div{display:flex;justify-content:space-between;gap:12px;padding:8
 .mon-ad{margin-top:8px}.danger,.danger:hover{background:#A83A1C;border-color:#A83A1C;color:#fff}
 @media(max-width:379px){nav a{font-size:12px}}
 
-.tuile{margin:10px 0 0;min-height:64px}.tuile:hover{background:var(--line)}
 .dit{margin:0 0 14px;font-weight:600;color:var(--lien)}.dit:empty{margin:0}.dit:focus{outline:0}
 .demo p{margin:0}
 .fid{margin:0 0 12px;padding:18px;border-radius:16px;background:#0E2A33;color:#fff;box-shadow:0 0 0 1px #2A4F5A}.fid p{margin:0 0 14px;font-size:20px;font-weight:700;line-height:1.25}
@@ -148,3 +147,9 @@ select{display:block;width:100%;min-height:50px;padding:11px 14px;border:1px sol
 .viseur{position:relative;padding:20px 20px 12px;border-radius:16px;background:#0E2A33;color:#fff;text-align:center;overflow:hidden}.viseur p{margin:0;font-weight:600}.viseur::after{content:"";position:absolute;left:12%;right:12%;top:20px;height:3px;background:var(--or);animation:balaye 1.1s ease-in-out infinite alternate}
 @keyframes balaye{to{transform:translateY(260px)}}
 @media(prefers-reduced-motion:reduce){.viseur::after{animation:none!important}}
+.barre{flex:none;display:flex;align-items:center;background:var(--or);color:#0E2A33}.barre .proto{flex:1;padding-right:4px}#lien-compte{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:6px;border-radius:50%;color:#0E2A33}#lien-compte[aria-current]{background:#0E2A33;color:#fff}#lien-compte:focus-visible{outline-color:#0E2A33;outline-offset:-3px}
+.vitrine{margin:14px 0 0;padding:18px 16px 14px;border-radius:16px;background:#17707E;color:#fff}.vitrine h2{display:flex;align-items:center;gap:10px;margin:0 0 6px}.vitrine p{margin:0 0 12px}.vitrine .acts{margin:0 0 12px}.vitrine .btn{background:none;border-color:#fff;color:#fff}.vitrine .clair{background:#fff;color:#0E2A33}.vitrine>small{font-size:14px}
+.promo{display:block;margin:0 0 10px;padding:12px 14px;border-radius:12px;background:#0E2A33;color:#fff;font-weight:600;line-height:1.3;text-decoration:none}.promo small{display:block;font-size:14px;font-weight:400;color:#C6D8DB}
+.pro{margin-top:32px}.pro a{display:inline-block;padding:10px 0;font-weight:600}
+nav a{position:relative}nav .point::after{content:"";position:absolute;top:7px;left:calc(50% + 9px);width:11px;height:11px;border-radius:50%;background:var(--or);border:2px solid #0E2A33}
+@media(max-width:430px){nav{grid-template-columns:repeat(6,auto)}nav a{font-size:12px;padding-inline:0}}@media(max-width:359px){nav a{font-size:11px}}
