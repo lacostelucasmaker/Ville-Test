@@ -17,7 +17,8 @@ AUJ = dt.datetime.now(dt.timezone(dt.timedelta(hours=1))).date()
 VIDES = {'br', 'img', 'hr', 'input', 'meta', 'link', 'source', 'wbr', 'col', 'area', 'embed', 'track'}
 alertes, ratees = [], set()
 DEBUT = time.monotonic()
-PAUSE = 5  # secondes avant de redemander une page qui n'a pas répondu
+PAUSE = 10  # secondes avant de redemander une page qui n'a pas répondu
+rythme = 1.5  # secondes entre deux pages : le site répond 503 quand on va trop vite
 
 
 class N:
@@ -51,10 +52,12 @@ class Arbre(HTMLParser):
 
 
 def lire(ch):
+    global rythme
     if COPIES:
         f = COPIES / (re.sub(r'[^\w-]', '_', ch) + '.html')
         if f.exists(): return f.read_text('utf-8', 'ignore')
-    for essai in range(3):
+    for essai in range(4):
+        time.sleep(rythme if PAUSE else 0)
         try:
             q = urllib.request.Request(SITE + ch, headers={'User-Agent': 'appli-communale/1.0', 'Accept-Encoding': 'gzip'})
             with urllib.request.urlopen(q, timeout=30) as r: b = r.read(); t = (gzip.decompress(b) if r.headers.get('Content-Encoding') == 'gzip' else b).decode('utf-8', 'ignore')
@@ -62,6 +65,7 @@ def lire(ch):
             return t
         except urllib.error.HTTPError as e:
             if e.code in (403, 404, 410): return ''
+            if e.code in (429, 503): rythme = min(6, rythme * 1.5)
             print(f'{ch} : code {e.code}, essai {essai + 1}', flush=True)
         except (OSError, EOFError, http.client.HTTPException) as e: print(f'{ch} : {e!r}, essai {essai + 1}', flush=True)
         time.sleep(PAUSE * (essai + 1))
@@ -81,7 +85,7 @@ pages = {}
 def parcours():
     a_lire = {'/', '/agenda', '/actualites', '/localiser-un-equipement', '/annuaire-des-associations', '/programme-du-cinema'}
     for _ in range(5):
-        with cf.ThreadPoolExecutor(2) as ex: lus = dict(zip(a_lire, ex.map(lire, a_lire)))
+        with cf.ThreadPoolExecutor(1) as ex: lus = dict(zip(a_lire, ex.map(lire, a_lire)))
         print(f'{len(lus)} pages demandées, {time.monotonic() - DEBUT:.0f} s', flush=True)
         suite = set()
         for ch, t in lus.items():
