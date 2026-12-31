@@ -23,6 +23,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Vérifier que voreppe.fr répond
+        run: |
+          for i in 1 2; do
+            curl -sS -m 20 -A appli-communale/1.0 -o /dev/null -w 'code %{http_code}, adresse %{remote_ip}, connexion %{time_connect} s, chiffrement %{time_appconnect} s, total %{time_total} s\n' https://www.voreppe.fr/ && exit 0
+            sleep 5
+          done
+          echo "::error::voreppe.fr ne répond pas à ce serveur, rien n'est modifié"; exit 1
       - name: Relire voreppe.fr
         run: |
           mkdir -p /tmp/sortie
