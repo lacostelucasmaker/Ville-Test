@@ -6,9 +6,10 @@ const sans=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const ico=p=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const ext='target="_blank" rel="noopener"',tel=t=>'tel:'+t.replace(/[\s.]/g,'');
 const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
-const I={accueil:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',agenda:'<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>',carte:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',services:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',signaler:'<path d="M12 4 2.500 20h19zM12 10v4M12 17v.1"/>',tel:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',film:'<path d="M3 5h18v14H3zM8 5v14M16 5v14M3 12h18"/>',bac:'<path d="M5 7h14l-1.500 13h-11zM3 7h18M9 7V4h6v3"/>',lieu:'<path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',gens:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>',compte:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>',alerte:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>'};
+const I={accueil:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',agenda:'<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>',carte:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',services:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',signaler:'<path d="M12 4 2.500 20h19zM12 10v4M12 17v.1"/>',tel:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',film:'<path d="M3 5h18v14H3zM8 5v14M16 5v14M3 12h18"/>',bac:'<path d="M5 7h14l-1.500 13h-11zM3 7h18M9 7V4h6v3"/>',lieu:'<path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',gens:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>',compte:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>',commerce:'<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"/>',alerte:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>'};
 const VUES={accueil:'Accueil',agenda:'Agenda',carte:'Carte',services:'Infos',signaler:'Signaler',compte:'Compte'};
 // Un raccourci peut viser une partie précise d'une vue
+const AUTRES={commerces:'Mes commerçants',commercant:'Espace commerçant'};
 const DANS={numeros:'services',cine:'agenda'};
 $('nav').innerHTML=Object.entries(VUES).map(([k,n])=>`<a href="#${k}">${ico(I[k])}${n}</a>`).join('');
 $('rapides').innerHTML=[['signaler','signaler','Signaler un problème'],['numeros','tel','Numéros utiles'],['r-demarches','services','Démarches'],['p-dechets','bac','Déchets et tri'],['cine','film','Séances de cinéma'],['r-lieux','lieu','Lieux et équipements'],['associations','gens','Associations'],['p-recevoir-les-alertes','alerte','Recevoir les alertes']]
@@ -70,16 +71,19 @@ async function carte(){if(carteLue)return;carteLue=true;
 // Position de lecture gardée quand on revient en arrière
 const lu={};let ici=location.hash;
 function va(){lu[ici]=$('contenu').scrollTop;const avant=ici;ici=location.hash;
-  const h=ici.slice(1),sous=/^(p|r)-|^associations$/.test(h)&&D,v=sous?'page':DANS[h]||(VUES[h]?h:'accueil');
-  const p=PAR[h],onglet=v!=='page'?v:['agenda','films'].includes(p?.k)?'agenda':'services';
-  for(const k of [...Object.keys(VUES),'page'])$('v-'+k).hidden=k!==v;
+  const h=ici.slice(1),sous=/^(p|r|c)-|^associations$/.test(h)&&D,v=sous?'page':DANS[h]||(VUES[h]||AUTRES[h]?h:'accueil');
+  const p=PAR[h],onglet=AUTRES[v]?'services':v!=='page'?v:['agenda','films'].includes(p?.k)?'agenda':'services';
+  for(const k of [...Object.keys(VUES),...Object.keys(AUTRES),'page'])$('v-'+k).hidden=k!==v;
   for(const a of $('nav').children){const on=a.hash==='#'+onglet;on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
   if(v==='carte')carte();
   if(v==='compte')compte();
-  if(v==='accueil')bonjour();
+  if(v==='accueil'){bonjour();tuile()}
+  if(v==='commerces')commerces();
+  if(v==='commercant')commercant();
   if(v==='signaler')$('mon-ad').hidden=!moi().ad;
+  $('retour').hash=h.startsWith('c-')?'commerces':'services';
   if(v==='page')page(h,avant);
-  document.title=(v==='page'?$('page').querySelector('h1')?.textContent||'Page':v==='compte'?'Mon compte':VUES[v])+' | Appli Voreppe, prototype';
+  document.title=(v==='page'?$('page').querySelector('h1')?.textContent||'Page':v==='compte'?'Mon compte':VUES[v]||AUTRES[v])+' | Appli Voreppe, prototype';
   if(DANS[h])$(h).scrollIntoView();else if(ouvrir!==null&&$('s'+ouvrir)){$('s'+ouvrir).open=true;$('s'+ouvrir).scrollIntoView()}else $('contenu').scrollTop=retour?lu[ici]||0:0;
   ouvrir=null;retour=false}
 let retour=false;addEventListener('popstate',()=>{retour=!clic;clic=false});let clic=false;
@@ -94,7 +98,8 @@ const avenir=()=>{const {iso,m}=paris(),L=[];for(const f of D.films)for(const [d
 const seances=(L,jour)=>L.map(s=>`<li><a href="#${s.f.id}"><time>${esc(hh(s.h.replace('h',':')))}</time><span>${esc(jour===2?jl(s.d):s.f.t)}<small>${jour===1?jl(s.d)+(s.v?', ':''):''}${esc(s.v)}</small></span></a></li>`).join('');
 
 // Une page du site, un thème ou l'annuaire
-function page(h){const P=$('page');
+function page(h){const P=$('page');P.onclick=P.onchange=null;
+  if(h.startsWith('c-'))return fiche(P,h.slice(2));
   if(h==='associations')return assos(P);
   if(h.startsWith('r-')){const r=h.slice(2),L=D.pages.filter(p=>p.r===r).sort((a,b)=>(b.u==='/vos-demarches')-(a.u==='/vos-demarches'));if(!L.length)return perdu(P);
     P.innerHTML=`<h1>${esc(D.rubriques[r])}</h1><ul class="liste">${L.map(p=>p.u==='/vos-demarches'?p.s.map((s,i)=>s.t?rang(p.id,s.t,'',` data-s="${i}"`):'').join(''):rang(p.id,p.t,p.ad||p.s.filter(s=>s.t).map(s=>s.t).slice(0,3).join(', '))).join('')}</ul>`;return}
@@ -121,7 +126,7 @@ let voulu='';
 // Recherche dans toute l'appli : le titre compte plus que le texte
 const VIDE=new Set('le la les un une des du de et a au aux en pour par sur mon ma mes son sa l d'.split(' '));
 const mots=q=>{const L=sans(q).split(/[^a-z0-9]+/).filter(Boolean),u=L.filter(w=>!VIDE.has(w));return(u.length?u:L).map(w=>w.length>4?w.replace(/s$/,''):w)};
-function indexe(){const aj=(t,s,h,x,i)=>index.push({t,s,h,i,a:' '+sans(t),b:' '+sans(x)});
+function indexe(){index.push({t:'Mes commerçants',s:'Démonstration',h:'commerces',a:' mes commercants',b:' commerce commerces boutique magasin fidelite carte promotion'});const aj=(t,s,h,x,i)=>index.push({t,s,h,i,a:' '+sans(t),b:' '+sans(x)});
   for(const p of D.pages)p.s.forEach((s,i)=>aj(s.t||p.t,s.t?p.t:D.rubriques[p.r],p.id,(p.k2||'')+' '+(s.t?p.t+' ':'')+(p.ad||'')+' '+brut(s.h),s.t?i:null)),p.s.length||aj(p.t,D.rubriques[p.r],p.id,p.ad||'',null);
   const auj=paris().iso;
   for(const a of D.actus)aj(a.t,'Actualité'+(a.d?', '+long(a.d):''),a.id,a.s.map(s=>brut(s.h)).join(' '),null);
@@ -152,7 +157,7 @@ function demarre(d){D=d;const auj=paris().iso;
   $('jours').onclick=e=>{const b=e.target.closest('button');if(b){jr=b.dataset.j;majC();[...$('jours').children][J.indexOf(jr)].focus()}};
   // Infos
   const nb=r=>D.pages.filter(p=>p.r===r);
-  $('themes').innerHTML=Object.entries(D.rubriques).filter(([r])=>nb(r).length).map(([r,t])=>rang('r-'+r,t,nb(r).slice(0,3).map(p=>p.t).join(', '))).join('')+rang('associations','Associations',`${D.assos.length} associations, par catégorie`);
+  $('themes').innerHTML=Object.entries(D.rubriques).filter(([r])=>nb(r).length).map(([r,t])=>rang('r-'+r,t,nb(r).slice(0,3).map(p=>p.t).join(', '))).join('')+rang('associations','Associations',`${D.assos.length} associations, par catégorie`)+rang('commerces','Mes commerçants','Fidélité et promotions, en démonstration');
   $('urg').innerHTML=D.numeros.filter(x=>x.g).map(x=>`<a href="${esc(tel(x.t))}"><strong>${esc(x.t)}</strong>${esc(x.n)}</a>`).join('');
   $('tels').innerHTML=D.numeros.filter(x=>!x.g).map(x=>`<li><a href="${esc(tel(x.t))}"><span>${esc(x.n)}${x.i?`<small>${esc(x.i)}</small>`:''}</span><strong>${esc(x.t)}</strong></a></li>`).join('');
   indexe();$('q').oninput=cherche;
@@ -202,8 +207,92 @@ $('v-compte').addEventListener('click',async e=>{const b=e.target.closest('butto
   else if(k.copie){try{await navigator.clipboard.writeText(m.sig[+k.copie].x);b.textContent='Copié'}catch{b.textContent='Copie impossible'}}
   else if(b.id==='efface'){b.hidden=true;$('sur').hidden=false;$('non').focus()}
   else if(b.id==='non'){$('sur').hidden=true;$('efface').hidden=false;$('efface').focus()}
-  else if(b.id==='oui'){let ok=true;try{localStorage.removeItem(CLE);localStorage.removeItem('voreppe-signal')}catch{ok=false}$('sig').reset();$('photo').onchange?.();$('pret').hidden=true;$('pret').innerHTML='';redit(ok?'Votre espace est effacé de cet appareil.':PLEIN)}});
+  else if(b.id==='oui'){let ok=true;try{localStorage.removeItem(CLE);localStorage.removeItem('voreppe-signal');localStorage.removeItem(CLEC)}catch{ok=false}$('sig').reset();$('photo').onchange?.();$('pret').hidden=true;$('pret').innerHTML='';redit(ok?'Votre espace est effacé de cet appareil.':PLEIN)}});
 $('infos-moi').onsubmit=e=>{e.preventDefault();const m=moi();m.nom=$('nom').value.trim();m.ad=$('ad').value.trim();redit(garder(m)?'Enregistré sur cet appareil.':PLEIN)};
+
+// Mes commerçants : démonstration. Commerces fictifs, tout reste sur l'appareil, rien n'est envoyé.
+const CLEC='voreppe-commerces';
+const BOUT=[
+  {id:'boulangerie',t:'Boulangerie Exemple',c:'Alimentation',r:{on:true,n:10,quoi:'Une baguette offerte'}},
+  {id:'librairie',t:'Librairie Exemple',c:'Livres et loisirs',r:{on:true,n:8,quoi:'Un livre de poche offert'}},
+  {id:'coiffure',t:'Salon de coiffure Exemple',c:'Beauté',r:{on:true,n:5,quoi:'Un soin offert'}},
+  {id:'fleuriste',t:'Fleuriste Exemple',c:'Fleurs et jardin',r:{on:false,n:6,quoi:'Un bouquet offert'}}];
+const TYPES={promo:'Promotion',info:'Info pratique'},boutique=id=>BOUT.find(b=>b.id===id);
+const DEPART=[{id:'ex1',c:'boulangerie',k:'promo',t:'Exemple : trois croissants pour le prix de deux',x:'Le samedi matin, en boutique.',d:'',fin:''}];
+// cartes : passages par commerce. accord : choix par commerce, absent veut dire non. pubs : fiche du commerce. recus : messages de l'habitant.
+function com(){let m={};try{m=JSON.parse(localStorage.getItem(CLEC))||{}}catch{}
+  const o=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},l=(x,d)=>Array.isArray(x)?x:d;
+  return{cartes:o(m.cartes),accord:o(m.accord),regles:o(m.regles),pubs:l(m.pubs,DEPART.slice()),recus:l(m.recus,[]),gere:boutique(m.gere)?m.gere:BOUT[0].id}}
+const gardeC=m=>{try{localStorage.setItem(CLEC,JSON.stringify(m));return true}catch{return false}};
+const regle=(m,id)=>({...boutique(id).r,...m.regles[id]});
+const pubs=(m,id)=>m.pubs.filter(p=>p.c===id&&(!p.fin||p.fin>=paris().iso));
+const accepte=(m,id,k)=>m.accord[id]?.[k]===true;
+const DEMO='<div class="infos demo"><p>Démonstration, commerces fictifs.</p>Rien n’est envoyé. Tout reste sur cet appareil.</div>';
+const passages=(n,s='')=>`${n} passage${n>1?'s':''}${s}`;
+function bilan(m,id){const r=regle(m,id),n=m.cartes[id];return!r.on?'Carte suspendue par le commerce':n>=r.n?'Récompense disponible : '+r.quoi:`${n} sur ${passages(r.n)}`}
+function tuile(){const m=com(),n=m.recus.filter(x=>!x.lu).length,k=Object.keys(m.cartes).filter(boutique).length;
+  $('tuile-com').innerHTML=`${ico(I.commerce)}<span>Mes commerçants<small>${n?`${n} nouveau${n>1?'x':''} message${n>1?'s':''}`:k?`${k} carte${k>1?'s':''} de fidélité`:'Fidélité et promotions, en démonstration'}</small></span>`}
+const message=p=>`<b>${esc(p.t)}</b>${p.x?`<p>${esc(p.x)}</p>`:''}<small>${esc([TYPES[p.k],p.d&&'publiée le '+long(p.d),p.fin&&'jusqu’au '+long(p.fin)].filter(Boolean).join(', '))}</small>`;
+
+// Côté habitant : la liste
+function commerces(dit=''){const m=com(),C=BOUT.filter(b=>b.id in m.cartes);
+  $('v-commerces').firstElementChild.innerHTML=`<h1>Mes commerçants</h1><p class="dit" role="status" tabindex="-1">${esc(dit)}</p>${DEMO}`
+   +`<h2>Mes messages</h2>${m.recus.map(p=>`<div class="asso${p.lu?'':' neuf'}"><small>${p.lu?'':'Nouveau. '}${esc(boutique(p.c)?.t)}</small>${message(p)}<div class="acts"><a class="btn" href="#c-${esc(p.c)}">Voir le commerce</a><button type="button" class="btn" data-act="jeter" data-id="${esc(p.id)}">Supprimer</button></div></div>`).join('')||'<p class="pt">Aucun message. Vous n’en recevez que des commerces que vous avez acceptés, sur leur fiche.</p>'}`
+   +`<h2>Mes cartes de fidélité</h2>${C.length?`<ul class="liste">${C.map(b=>rang('c-'+b.id,b.t,bilan(m,b.id))).join('')}</ul>`:'<p class="pt">Aucune carte. Ouvrez un commerce pour prendre la sienne.</p>'}`
+   +`<h2>Commerces partenaires</h2><ul class="liste">${BOUT.map(b=>{const n=pubs(m,b.id).filter(p=>p.k==='promo').length;return rang('c-'+b.id,b.t,[b.c,regle(m,b.id).on&&'carte de fidélité',n&&`${n} promotion${n>1?'s':''}`].filter(Boolean).join(', '))}).join('')}</ul>`
+   +`<div class="bande"><h2>Vous êtes commerçant ?</h2><p>Réglez votre carte de fidélité et publiez une promotion.</p><a class="btn" href="#commercant">Essayer l’espace commerçant</a></div>`;
+  if(m.recus.some(p=>!p.lu)){m.recus.forEach(p=>p.lu=true);gardeC(m)}}
+
+// Côté habitant : la fiche d'un commerce
+function fiche(P,id,dit=''){const b=boutique(id);if(!b)return perdu(P);
+  const m=com(),r=regle(m,id),a=id in m.cartes,n=Math.min(m.cartes[id]||0,r.n),plein=a&&n>=r.n,L=pubs(m,id);
+  P.innerHTML=`<h1>${esc(b.t)}</h1><p class="dit" role="status" tabindex="-1">${esc(dit)}</p>${DEMO}<h2>Carte de fidélité</h2>`
+   +(!r.on?`<p class="pt">Ce commerce ne propose pas de carte en ce moment.${a?' Vos passages sont conservés.':''}</p>`
+    :!a?`<p>${esc(r.quoi)} après ${passages(r.n)}.</p><button type="button" class="btn plein" data-act="prendre">Prendre la carte</button><p class="pt">Prendre la carte ne vous abonne à aucun message.</p>`
+    :`<div class="fid"><p>${esc(r.quoi)}</p><div class="tampons" role="img" aria-label="${n} sur ${passages(r.n)}">${Array.from({length:r.n},(_,i)=>`<i${i<n?' class="ok"':''}>${i<n?ico('<path d="m5 12.500 4.500 4.500L19 7.500"/>'):i+1}</i>`).join('')}</div><strong>${plein?'Récompense disponible':`Encore ${passages(r.n-n)}`}</strong></div>
+     <p class="pt">En magasin, c’est le commerçant qui validera. Ici, vous pouvez simuler.</p><div class="acts">${plein?'<button type="button" class="btn plein" data-act="utiliser">Simuler la remise du cadeau</button>':'<button type="button" class="btn plein" data-act="passage">Simuler un passage</button>'}<button type="button" class="btn" data-act="rendre">Supprimer ma carte</button></div>`)
+   +`<h2>Recevoir ses messages</h2><p class="pt" id="aide-ac">Rien n’est coché d’avance. Vous pouvez changer d’avis à tout moment.</p>`
+   +[['promo','Ses promotions'],['info','Ses infos pratiques','Fermeture, horaires, nouveautés']].map(([k,t,s])=>`<label class="choix"><input type="checkbox" data-accord="${k}" aria-describedby="aide-ac"${accepte(m,id,k)?' checked':''}><span>${t}${s?`<small>${s}</small>`:''}</span></label>`).join('')
+   +`<h2>En ce moment</h2>${L.map(p=>`<div class="asso">${message(p)}</div>`).join('')||'<p class="pt">Aucune publication.</p>'}`;
+  const redit=t=>{fiche(P,id,t);P.querySelector('.dit').focus()};
+  P.onclick=e=>{const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;const m=com(),r=regle(m,id);let t='';
+    if(act==='prendre'){m.cartes[id]=0;t='Carte ajoutée.'}
+    if(act==='passage'){m.cartes[id]=Math.min(r.n,(m.cartes[id]||0)+1);t=m.cartes[id]>=r.n?'Carte complète. Récompense disponible.':'Passage ajouté.'}
+    if(act==='utiliser'){m.cartes[id]=0;t='Récompense remise. La carte repart de zéro.'}
+    if(act==='rendre'){delete m.cartes[id];t='Carte supprimée. Vos choix de messages n’ont pas changé.'}
+    redit(gardeC(m)?t:PLEIN)};
+  P.onchange=e=>{const k=e.target.dataset.accord;if(!k)return;const m=com(),on=e.target.checked;m.accord[id]={...m.accord[id],[k]:on};const ok=gardeC(m);if(!ok)e.target.checked=!on;
+    P.querySelector('.dit').textContent='';$('aide-ac').textContent=!ok?PLEIN:on?'C’est noté. Décochez pour ne plus rien recevoir.':'C’est noté. Vous ne recevrez plus ces messages.'}}
+$('v-commerces').addEventListener('click',e=>{const b=e.target.closest('[data-act=jeter]');if(!b)return;const m=com();m.recus=m.recus.filter(p=>p.id!==b.dataset.id);commerces(gardeC(m)?'Message supprimé.':PLEIN);$('v-commerces').querySelector('.dit').focus()});
+
+// Côté commerçant : pas de fausse connexion, on choisit le commerce à essayer
+function commercant(dit=''){const m=com(),id=m.gere,r=regle(m,id),n=m.cartes[id],L=m.pubs.filter(p=>p.c===id),V=$('v-commercant').firstElementChild;
+  V.innerHTML=`<a class="retour" href="#commerces">Mes commerçants</a><h1>Espace commerçant</h1><p class="dit" role="status" tabindex="-1">${esc(dit)}</p>${DEMO}
+   <label for="gere">Commerce à essayer</label><select id="gere">${BOUT.map(b=>`<option value="${b.id}"${b.id===id?' selected':''}>${esc(b.t)}</option>`).join('')}</select><p class="pt">Dans la version réelle, chaque commerçant se connectera et ne verra que son commerce.</p>
+   <h2>Publier</h2><form id="f-pub" novalidate><div class="puces" role="group" aria-label="Type de message">${Object.entries(TYPES).map(([k,t],i)=>`<label><input type="radio" name="k" value="${k}"${i?'':' checked'}>${t}</label>`).join('')}</div>
+    <label for="p-t">Titre</label><input id="p-t" maxlength="60" autocomplete="off"><label for="p-x">Détail (facultatif)</label><textarea id="p-x" rows="3" maxlength="240"></textarea>
+    <label for="p-fin">Dernier jour (facultatif)</label><input id="p-fin" type="date" min="${paris().iso}"><p class="err" role="alert"></p><button class="btn plein">Publier</button><p class="pt">La publication s’affiche sur votre fiche. Seuls les habitants qui ont accepté la reçoivent en message.</p></form>
+   <h2>Mes publications</h2>${L.map(p=>`<div class="asso">${message(p)}${p.fin&&p.fin<paris().iso?'<p class="pt">Terminée, plus affichée.</p>':''}<div class="acts"><button type="button" class="btn" data-act="retirer" data-id="${esc(p.id)}">Retirer de ma fiche</button></div></div>`).join('')||'<p class="pt">Aucune publication.</p>'}
+   <h2>Ma carte de fidélité</h2><form id="f-fid" novalidate><label class="choix"><input type="checkbox" id="r-on"${r.on?' checked':''}><span>Proposer une carte</span></label>
+    <label for="r-n">Nombre de passages</label><input id="r-n" type="number" inputmode="numeric" min="2" max="20" value="${esc(r.n)}"><label for="r-q">Récompense</label><input id="r-q" maxlength="60" value="${esc(r.quoi)}" autocomplete="off"><p class="err" role="alert"></p><button class="btn plein">Enregistrer</button></form>
+   <h2>Au comptoir</h2>${n==null?'<p class="pt">L’habitant de cet appareil n’a pas encore votre carte. Prenez-la depuis la fiche du commerce pour essayer.</p>':`<p>Client de démonstration : ${esc(bilan(m,id))}.</p>${r.on?`<button type="button" class="btn" data-act="${n>=r.n?'utiliser':'passage'}">${n>=r.n?'Remettre la récompense':'Valider un passage'}</button>`:''}`}
+   <div class="acts" style="margin-top:22px"><a class="btn" href="#c-${id}">Voir ma fiche côté habitant</a></div>
+   <h2>Recommencer</h2><p class="pt">Efface les cartes, les choix et les publications de la démonstration sur cet appareil.</p><button type="button" class="btn" data-act="zero">Remettre à zéro</button>`;
+  const redit=t=>{commercant(t);V.querySelector('.dit').focus();V.querySelector('.dit').scrollIntoView({block:'center'})},faute=(f,t,c)=>{f.querySelector('.err').textContent=t;c.focus()};
+  $('gere').onchange=e=>{const m=com();m.gere=e.target.value;if(gardeC(m)){commercant();$('gere').focus()}else redit(PLEIN)};
+  $('f-pub').onsubmit=e=>{e.preventDefault();const f=e.target,t=$('p-t').value.trim(),fin=$('p-fin').value,k=f.elements.k.value,m=com();
+    if(!t)return faute(f,'Donnez un titre.',$('p-t'));if($('p-fin').validity.badInput||fin&&fin<paris().iso)return faute(f,'Le dernier jour doit être aujourd’hui ou plus tard.',$('p-fin'));
+    const p={id:Date.now().toString(36),c:id,k,t,x:$('p-x').value.trim(),d:paris().iso,fin},oui=accepte(m,id,k);m.pubs.unshift(p);if(oui)m.recus.unshift({...p,lu:false});
+    redit(gardeC(m)?'Publié sur votre fiche. '+(oui?'L’habitant de cet appareil a accepté : il trouve le message dans « Mes commerçants ».':'L’habitant de cet appareil n’a pas accepté ce type de message : il ne reçoit rien.'):PLEIN)};
+  $('f-fid').onsubmit=e=>{e.preventDefault();const f=e.target,n=+$('r-n').value,quoi=$('r-q').value.trim(),m=com();
+    if(!Number.isInteger(n)||n<2||n>20)return faute(f,'Choisissez entre 2 et 20 passages.',$('r-n'));if(!quoi)return faute(f,'Indiquez la récompense.',$('r-q'));
+    m.regles[id]={on:$('r-on').checked,n,quoi};redit(gardeC(m)?'Carte de fidélité enregistrée.':PLEIN)};
+  V.onclick=e=>{const b=e.target.closest('[data-act]'),a=b?.dataset.act;if(!a)return;let m=com(),t='';
+    if(a==='retirer'){m.pubs=m.pubs.filter(p=>p.id!==b.dataset.id);t='Publication retirée de votre fiche. Les messages déjà reçus restent chez l’habitant.'}
+    if(a==='passage'){m.cartes[id]=Math.min(r.n,m.cartes[id]+1);t='Passage validé.'}
+    if(a==='utiliser'){m.cartes[id]=0;t='Récompense remise. La carte repart de zéro.'}
+    if(a==='zero'){try{localStorage.removeItem(CLEC);return redit('La démonstration repart de zéro.')}catch{return redit(PLEIN)}}
+    redit(gardeC(m)?t:PLEIN)}}
 
 // Signalement : l'appli rédige, la personne envoie
 function signal(S){
