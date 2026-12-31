@@ -67,6 +67,7 @@
     <a class="bonjour" id="bonjour" href="#compte" hidden></a>
     <form class="cherche" id="ch-accueil" role="search"><input id="q0" type="search" placeholder="Piscine, passeport…" aria-label="Chercher dans toute l’appli" autocomplete="off"><button class="btn plein">Chercher</button></form>
     <div class="rapides" id="rapides"></div>
+    <a class="bonjour tuile" id="tuile-com" href="#commerces"></a>
     <div class="deux">
       <div><h2>Actualités</h2><ul class="liste" id="actus"></ul></div>
       <div><h2>Prochains rendez-vous</h2><ul class="dates" id="proch"></ul><a class="suite" href="#agenda">Tout l’agenda</a><h2>Prochaines séances au Cap</h2><ul class="seances" id="cine0"></ul><a class="suite" href="#cine">Toutes les séances</a></div>
@@ -120,11 +121,16 @@
   <div id="pret" tabindex="-1" hidden></div>
 </div></section>
 
+<section id="v-commerces" class="vue" hidden><div class="cadre etroit"></div></section>
+
+<section id="v-commercant" class="vue" hidden><div class="cadre etroit"></div></section>
+
 <section id="v-compte" class="vue" hidden><div class="cadre etroit">
   <h1 id="salut">Mon compte</h1>
   <p id="dit-compte" role="status" tabindex="-1"></p>
   <div class="infos"><p>Cet espace reste sur cet appareil.</p>Pas de mot de passe, rien n’est envoyé à la mairie. Toute personne qui utilise cet appareil peut le lire. Il disparaît si vous videz les données du navigateur.</div>
   <h2>Mes favoris</h2><ul class="liste favs" id="favs"></ul>
+  <h2>Mes commerçants</h2><ul class="liste"><li><a href="#commerces"><span>Cartes, messages et accords<small>Démonstration</small></span></a></li></ul>
   <h2>Mes signalements</h2><div id="sigs"></div>
   <h2>Mes comptes en ligne</h2><p class="pt">Ces services ont chacun leur propre connexion, en dehors de l’appli.</p><ul class="liste" id="enligne"></ul>
   <h2>Mes infos</h2>
@@ -133,7 +139,7 @@
     <label for="ad">Adresse (facultatif)</label><input id="ad" maxlength="120" autocomplete="street-address" aria-describedby="ad-aide"><p class="pt" id="ad-aide">Pour remplir plus vite le lieu d’un signalement.</p>
     <button class="btn plein">Enregistrer</button>
   </form>
-  <h2>Effacer mon espace</h2><p class="pt">Prénom, adresse, favoris et signalements, brouillon compris.</p>
+  <h2>Effacer mon espace</h2><p class="pt">Prénom, adresse, favoris, signalements et brouillon, ainsi que la démonstration « Mes commerçants ».</p>
   <button type="button" class="btn" id="efface">Tout effacer</button>
   <div class="acts" id="sur" hidden><button type="button" class="btn danger" id="oui">Oui, tout effacer</button><button type="button" class="btn" id="non">Annuler</button></div>
 </div></section>
