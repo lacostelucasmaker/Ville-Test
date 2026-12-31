@@ -16,6 +16,7 @@ COPIES = None
 AUJ = dt.datetime.now(dt.timezone(dt.timedelta(hours=1))).date()
 VIDES = {'br', 'img', 'hr', 'input', 'meta', 'link', 'source', 'wbr', 'col', 'area', 'embed', 'track'}
 alertes, ratees = [], set()
+DEBUT = time.monotonic()
 PAUSE = 5  # secondes avant de redemander une page qui n'a pas répondu
 
 
@@ -61,7 +62,8 @@ def lire(ch):
             return t
         except urllib.error.HTTPError as e:
             if e.code in (403, 404, 410): return ''
-        except (OSError, EOFError, http.client.HTTPException): pass
+            print(f'{ch} : code {e.code}, essai {essai + 1}', flush=True)
+        except (OSError, EOFError, http.client.HTTPException) as e: print(f'{ch} : {e!r}, essai {essai + 1}', flush=True)
         time.sleep(PAUSE * (essai + 1))
     alertes.append(f'Page illisible : {ch}'); ratees.add(ch); return ''
 
@@ -80,6 +82,7 @@ def parcours():
     a_lire = {'/', '/agenda', '/actualites', '/localiser-un-equipement', '/annuaire-des-associations', '/programme-du-cinema'}
     for _ in range(5):
         with cf.ThreadPoolExecutor(2) as ex: lus = dict(zip(a_lire, ex.map(lire, a_lire)))
+        print(f'{len(lus)} pages demandées, {time.monotonic() - DEBUT:.0f} s', flush=True)
         suite = set()
         for ch, t in lus.items():
             if not t: continue
