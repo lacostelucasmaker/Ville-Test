@@ -186,3 +186,10 @@ nav a[aria-current]{box-shadow:inset 0 4px var(--ic)}nav a[aria-current] .pic{ba
 .heures{display:flex;gap:4px;overflow-x:auto;padding:10px 6px;border-radius:14px;background:var(--soft)}.heures li{flex:none;width:54px;display:grid;justify-items:center;gap:4px;font-size:15px}.heures small{min-height:20px;font-size:13px;color:var(--mut)}
 .jours-m li{display:grid;grid-template-columns:92px 26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);line-height:1.25}.jours-m b::first-letter{text-transform:uppercase}.jours-m small{display:block;font-size:14px;color:var(--mut)}.jours-m strong{white-space:nowrap}
 #m-fen .t-soleil{color:light-dark(#B87400,#FFD23F)}#m-fen .t-pluie,#m-fen .t-neige{color:light-dark(#1660C4,#8CC4FF)}#m-fen .t-orage{color:light-dark(#7A3FB0,#CFA6F5)}
+/* Vœux 2027, voir voeux() dans app.js */
+#voeux{width:fit-content;margin:4px 0 0;font-size:clamp(27px,5vw,44px);font-weight:800;line-height:1.15;letter-spacing:-.01em;color:light-dark(#A3123F,#FFD23F)}
+.feu{animation:feu var(--d) ease-out var(--a) infinite}body:not(.nuit) #feux{display:none}
+.conf{transform-box:fill-box;transform-origin:center;animation:conf var(--d) linear var(--a) infinite}
+@keyframes feu{0%{transform:scale(.05);opacity:0}8%{opacity:1}45%{transform:scale(1);opacity:1}75%,to{transform:scale(1.12) translateY(8px);opacity:0}}
+@keyframes conf{from{transform:translate(0,-20px) rotate(0)}50%{transform:translate(18px,300px) rotate(calc(var(--r)/2))}to{transform:translate(-6px,620px) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){#confettis{display:none}}

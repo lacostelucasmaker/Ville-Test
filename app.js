@@ -33,6 +33,19 @@ function majT(){const jour=ton?ton==='jour':soleil();document.body.style.colorSc
 majT();setInterval(majT,60000);
 $('ton').onclick=()=>{ton=document.body.classList.contains('nuit')?'jour':'nuit';majT();try{localStorage.setItem('voreppe-ton',ton+'|'+cejour())}catch{}};
 
+// Vœux 2027 : du 1er janvier 0 h au 4 janvier 0 h, heure de Paris (23 h UTC la veille). Aperçu hors dates : ajouter ?apercu=voeux à l'adresse.
+const VOEUX=[Date.UTC(2026,11,31,23),Date.UTC(2027,0,3,23)],apercuV=new URLSearchParams(location.search).get('apercu')==='voeux';let minV=0;
+function voeux(){clearTimeout(minV);const t=Date.now(),on=apercuV||t>=VOEUX[0]&&t<VOEUX[1],suite=VOEUX.find(x=>x>t);
+  if(suite&&!apercuV)minV=setTimeout(voeux,Math.min(suite-t+50,36e5));
+  if(on===!!$('voeux'))return;
+  if(!on){['voeux','feux','confettis'].forEach(i=>$(i)?.remove());return}
+  const C=['#FFD23F','#FF5C8A','#6FDC96','#5CC8FF','#FF9A4D','#C79BFF'],svg=document.querySelector('.hero>svg');
+  document.querySelector('.titre h1').insertAdjacentHTML('afterend','<p id="voeux">Bonne année 2027 !</p>');
+  const rayons=(n,r1,r2,k)=>Array.from({length:n},(_,i)=>{const x=(i+k)*2*Math.PI/n,p=r=>(r*Math.cos(x)).toFixed(1)+' '+(r*Math.sin(x)).toFixed(1);return'M'+p(r1)+'L'+p(r2)}).join('');
+  svg.querySelector('.para').insertAdjacentHTML('beforebegin','<g id="feux" fill="none" stroke-linecap="round">'+[[700,235,1],[470,270,.8],[590,205,.7],[790,215,.8],[230,190,1],[960,120,1.1],[1090,220,.8]].map(([x,y,s],i)=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="feu" style="--a:${(-i*1.37).toFixed(2)}s;--d:${3.4+i%3*.5}s"><path stroke="${C[i%6]}" stroke-width="3.5" d="${rayons(14,34,62,0)}"/><path stroke="${C[(i+2)%6]}" stroke-width="3" d="${rayons(10,14,30,.5)}"/></g></g>`).join('')+'</g>');
+  svg.insertAdjacentHTML('beforeend','<g id="confettis">'+Array.from({length:60},(_,i)=>`<g transform="translate(${i*20+i*7%13} 0)"><rect class="conf" x="-4" y="-3" width="${7+i%3}" height="${5+i%2*4}" rx="1" fill="${C[i%6]}" style="--a:${(-(i*2.63%9)).toFixed(2)}s;--d:${6+i%5*.8}s;--r:${i%2?540:-420}deg"/></g>`).join('')+'</g>')}
+voeux();document.addEventListener('visibilitychange',()=>{if(!document.hidden)voeux()});
+
 // Heure et date de Paris, jours fériés compris
 const paris=(d=new Date())=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));return{iso:`${p.year}-${p.month}-${p.day}`,m:+p.hour*60+ +p.minute}};
 const jour=(iso,k=0)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+k);return d.toISOString().slice(0,10)};
