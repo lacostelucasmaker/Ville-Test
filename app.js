@@ -189,13 +189,78 @@ function demarre(d){D=d;const auj=paris().iso;
 
 // Info flash : lue dans info-flash.txt, modifiable à la main. Sans titre, sans date de fin lisible ou une fois la date passée, rien ne s'affiche.
 let infoF=null;
-function flash(){const f=infoF||{},k=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(?:à\s*)?(\d{1,2})\s*[h:]\s*(\d{2})?)?$/i.exec(f.fin||''),{iso,m}=paris(),B=$('flash');
-  const j=k&&`${k[3]}-${k[2].padStart(2,0)}-${k[1].padStart(2,0)}`,on=!!(f.titre&&k&&(iso<j||iso===j&&(!k[4]||m<k[4]*60+ +(k[5]||0))));
+const finF=f=>/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(?:à\s*)?(\d{1,2})\s*[h:]\s*(\d{2})?)?$/i.exec(f.fin||'');
+function actif(f){const k=finF(f),{iso,m}=paris(),j=k&&`${k[3]}-${k[2].padStart(2,0)}-${k[1].padStart(2,0)}`;return!!(f.titre&&k&&(iso<j||iso===j&&(!k[4]||m<k[4]*60+ +(k[5]||0))))}
+function flash(){const f=infoF||{},k=finF(f),B=$('flash'),on=actif(f)&&!doublon(f);
   if(f.titre&&!k)console.warn('Info flash masquée : date de fin illisible');
   const al=sans(f.type)==='alerte',t=on?`${ico(al?I.signaler:I.alerte)}<div><small>Info flash</small><h2>${esc(f.titre)}</h2>${f.texte?`<p>${esc(f.texte)}</p>`:''}${/^https?:\/\//i.test(f.lien||'')?`<a href="${esc(f.lien)}" ${ext}>En savoir plus</a>`:''}${f.source?`<small class="src">Source : ${esc(f.source)}</small>`:''}</div>`:'';
   B.classList.toggle('al',al);B.hidden=!on;if(B.dataset.t!==t){B.dataset.t=t;B.innerHTML=t}}
 const lireF=()=>fetch('info-flash.txt',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const f={};for(const l of t.split(/\r?\n/)){const k=/^\s*(titre|texte|type|fin|lien|source)\s*:\s*(.*?)\s*$/i.exec(l);if(k)f[k[1].toLowerCase()]=k[2]}infoF=f;flash()}).catch(()=>{});
 lireF();setInterval(flash,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lireF()});
+
+// Météo : prévisions Open-Meteo, vigilance officielle relevée par le robot du dépôt (.github/workflows/vigilance.yml).
+// Dans Claude, aucun appel extérieur n'est possible : l'appli lit une copie datée, meteo-copie.json.
+const PREV='https://api.open-meteo.com/v1/forecast?latitude=45.2975&longitude=5.6378&timezone=Europe%2FParis&forecast_days=6&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_gusts_10m_max';
+const VIGI='https://raw.githubusercontent.com/lacostelucasmaker/Ville-Test/donnees/vigilance.json',OFFI='https://vigilance.meteofrance.fr/fr/isere';
+const NIV={2:'jaune',3:'orange',4:'rouge'},H=36e5,FRAIS=6*H;
+const nuee='<path d="M7 17a4 4 0 0 1-.5-8A6 6 0 0 1 18 8.500a4.300 4.300 0 0 1-.5 8.500z"/>',haut='<path d="M7 14a4 4 0 0 1-.5-8A6 6 0 0 1 18 5.500a4.300 4.300 0 0 1-.5 8.500z"/>';
+const TEMPS={soleil:'<circle cx="12" cy="12" r="4.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300 19 19M19 5l-1.700 1.700M6.700 17.300 5 19"/>',lune:'<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>',
+  voile:'<path d="M8 6.500a4 4 0 0 1 7-1M9 1.500v1M3.500 5l.8.6M15 2.500l-.6.8"/><path d="M7 19a4 4 0 0 1-.5-8A6 6 0 0 1 18 10.500a4.300 4.300 0 0 1-.5 8.500z"/>',nuage:nuee,brume:haut+'<path d="M4 18h16M7 21.500h10"/>',
+  pluie:haut+'<path d="m8 17-1 4M12.500 17l-1 4M17 17l-1 4"/>',neige:haut+'<path d="M8 18h.01M12 18h.01M16 18h.01M10 21.500h.01M14 21.500h.01" stroke-width="3"/>',orage:haut+'<path d="m13 13-3 4.500h4L11 22"/>'};
+// Codes météo de l'OMM
+function ciel(c,j=1){const L=[[0,j?'soleil':'lune',j?'Ensoleillé':'Ciel dégagé'],[1,j?'soleil':'lune','Peu nuageux'],[2,'voile','Partiellement nuageux'],[3,'nuage','Couvert'],[48,'brume','Brouillard'],[55,'pluie','Bruine'],[57,'pluie','Bruine verglaçante'],[61,'pluie','Pluie faible'],[63,'pluie','Pluie'],[65,'pluie','Forte pluie'],[67,'pluie','Pluie verglaçante'],[71,'neige','Neige faible'],[73,'neige','Neige'],[75,'neige','Forte neige'],[77,'neige','Neige en grains'],[82,'pluie','Averses'],[86,'neige','Averses de neige'],[99,'orage','Orage']];
+  const x=typeof c==='number'&&L.find(l=>c<=l[0]);return x?{i:TEMPS[x[1]],k:x[1],t:x[2]}:{i:TEMPS.nuage,k:'nuage',t:'Temps non précisé'}}
+let MT={};if(!window.claude)try{MT=JSON.parse(localStorage.getItem('voreppe-meteo'))||{}}catch{}
+const deg=x=>typeof x==='number'?`${Math.round(x)||0}°`.replace('-','−'):'?',nb=x=>String(Math.round(x*10)/10).replace('.',',');
+const quand=d=>{const {iso,m}=paris(new Date(d)),a=paris().iso,h=`${m/60|0}h${m%60?String(m%60).padStart(2,0):''}`;return`${iso===a?'aujourd’hui':iso===jour(a,1)?'demain':iso===jour(a,-1)?'hier':fmt(iso,{weekday:'long',day:'numeric',month:'long'})} à ${h}`};
+const alertes=()=>(MT.v?.alertes||[]).filter(a=>NIV[a.niveau]&&Date.parse(a.fin)>Date.now()).sort((a,b)=>b.niveau-a.niveau||Date.parse(a.debut)-Date.parse(b.debut)||(a.phenomene==='Avalanches')-(b.phenomene==='Avalanches'));
+const vFrais=()=>Date.now()-Date.parse(MT.v?.lu)<FRAIS;
+// L'info flash écrite à la main s'efface seulement si la vigilance officielle, relevée depuis peu, annonce le même phénomène à un niveau au moins égal
+function doublon(f){const t=sans(f.titre),n=/rouge/.test(t)?4:/orange/.test(t)?3:/jaune/.test(t)?2:0;
+  return!!n&&/^vigilance/.test(t)&&vFrais()&&alertes().some(a=>a.niveau>=n&&sans(a.phenomene).split(/[^a-z]+/).some(w=>w.length>3&&t.includes(w)))}
+// Le flux donne des journées, pas l'heure exacte du début : on n'affiche donc que les jours
+const jourV=d=>{const a=paris().iso;return d===a?'aujourd’hui':d===jour(a,1)?'demain':fmt(d,{weekday:'long',day:'numeric',month:'long'})};
+const periode=a=>{const t=paris().iso,d=paris(new Date(a.debut)).iso,f=paris(new Date(Date.parse(a.fin)-1)).iso,x=d<t?t:d,y=jourV(x);return y[0].toUpperCase()+y.slice(1)+(f>x?` et jusqu’à ${jourV(f)} inclus`:'')};
+function meteo(){const A=alertes(),p=MT.p,h=p?.hourly,vu=`Relevé ${quand(MT.v?.lu||0)}`,ok=vFrais();
+  // Bandeau : la vigilance avalanches jaune concerne la montagne, elle reste dans la fenêtre météo
+  const B=$('vigi'),b=A.filter(a=>a.niveau>2||a.phenomene!=='Avalanches'),n=b[0]?.niveau,q=b.filter(a=>a.niveau===n&&a.debut===b[0].debut);
+  const t=n?`${ico(I.signaler)}<span><b>Vigilance ${NIV[n]} en Isère : ${esc([...new Set(q.map(a=>a.phenomene.toLowerCase()))].join(', '))}</b><small>${esc(periode(q[0]))}. ${ok?vu:'À vérifier, r'+vu.slice(1)}.</small></span>`:'';
+  B.hidden=!n;B.className='vigi n'+(n||'');if(B.dataset.t!==t){B.dataset.t=t;B.innerHTML=t}
+  flash();
+  // Bouton de l'accueil : température seulement si la prévision a moins de 3 heures
+  const c=p?.current,now=Date.now()-MT.pl<3*H&&c,x=now&&ciel(c.weather_code,c.is_day);
+  $('meteo').innerHTML=(x?`<span class="t-${x.k}">${ico(x.i)}</span><b>${deg(c.temperature_2m)}</b>${x.t}`:ico(TEMPS.voile)+'Météo')+(A[0]?`<i class="pt-v n${A[0].niveau}"></i><span class="inv">, vigilance ${NIV[A[0].niveau]}</span>`:'');
+  // Fenêtre
+  let o='<h3>Vigilance officielle, Isère</h3>';
+  if(!MT.v)o+='<p>La vigilance n’a pas pu être lue. Consultez le site officiel.</p>';
+  else{if(!ok)o+=`<p><b>À vérifier : dernier relevé ${esc(quand(MT.v.lu))}.</b></p>`;
+    o+=A.length?`<ul class="vigis">${[...new Set(A.map(a=>a.niveau+periode(a)))].map(k=>{const g=A.filter(a=>a.niveau+periode(a)===k),t=[...new Set(g.map(a=>a.phenomene.toLowerCase()))].join(', ');return`<li class="n${g[0].niveau}"><b>${esc(periode(g[0]))} : vigilance ${NIV[g[0].niveau]}</b><span>${esc(t[0].toUpperCase()+t.slice(1))}</span></li>`}).join('')}</ul>`:ok?'<p>Aucune vigilance jaune, orange ou rouge.</p>':'';
+    if(infoF&&actif(infoF)&&doublon(infoF))o+=`<p><b>Info de la mairie :</b> ${esc([infoF.titre,infoF.texte].filter(Boolean).join('. '))}</p>`;
+    if(ok)o+=`<p class="pt">${esc(vu)}. Heures précises sur le site officiel.</p>`}
+  o+=`<a class="btn" href="${OFFI}" ${ext}>Voir la vigilance Météo-France</a>`;
+  const {iso,m}=paris(),heure=`${iso}T${String(m/60|0).padStart(2,0)}:00`,D0=p?.daily,di=D0?D0.time.indexOf(iso):-1;
+  if(di<0)o+='<h3>Prévisions</h3><p>Prévisions indisponibles pour le moment. Vérifiez votre connexion.</p>';
+  else{const detail=i=>[D0.snowfall_sum[i]>=.1?`Neige ${nb(D0.snowfall_sum[i])} cm`:'',D0.precipitation_sum[i]>=.1?`${D0.snowfall_sum[i]>=.1?'précipitations':'Pluie'} ${nb(D0.precipitation_sum[i])} mm`:'Sans pluie',D0.wind_gusts_10m_max[i]>=40?`rafales ${Math.round(D0.wind_gusts_10m_max[i])} km/h`:''].filter(Boolean).join(', ');
+    const y=x||ciel(D0.weather_code[di]);
+    o+=`<h3>Aujourd’hui</h3><div class="auj-m"><span class="t-${y.k}">${ico(y.i)}</span>${x?`<strong>${deg(c.temperature_2m)}</strong>`:''}<div><b>${y.t}</b><span>${deg(D0.temperature_2m_min[di])} à ${deg(D0.temperature_2m_max[di])}${x?`, ressenti ${deg(c.apparent_temperature)}`:''}</span><span>${detail(di)}</span></div></div>`;
+    const k=h.time.findIndex(t=>t>=heure);
+    if(k>=0)o+=`<ol class="heures" tabindex="0" aria-label="Prochaines heures">${h.time.slice(k,k+24).map((t,j)=>{const z=ciel(h.weather_code[k+j],h.is_day[k+j]),r=h.precipitation_probability[k+j];return`<li><span>${+t.slice(11,13)}h</span><span class="t-${z.k}" role="img" aria-label="${z.t}" title="${z.t}">${ico(z.i)}</span><b>${deg(h.temperature_2m[k+j])}</b><small>${r>=10?`${r} %`:''}</small></li>`}).join('')}</ol><p class="pt">Le pourcentage est le risque de pluie ou de neige.</p>`;
+    const S=D0.time.map((d,i)=>i).filter(i=>i>di);
+    if(S.length)o+=`<h3>Jours suivants</h3><ul class="jours-m">${S.map(i=>{const z=ciel(D0.weather_code[i]);return`<li><b>${D0.time[i]===jour(iso,1)?'Demain':fmt(D0.time[i],{weekday:'long',day:'numeric'})}</b><span class="t-${z.k}">${ico(z.i)}</span><span>${z.t}<small>${detail(i)}</small></span><strong>${deg(D0.temperature_2m_min[i])} / ${deg(D0.temperature_2m_max[i])}</strong></li>`}).join('')}</ul>`;
+    o+=`<p class="pt">Prévisions ${window.claude?'copiées':'reçues'} ${esc(quand(MT.pl))}.</p>`}
+  const F=$('m-corps');if(F.dataset.t!==o){const g=F.querySelector('.heures')?.scrollLeft||0;F.dataset.t=o;F.innerHTML=o;const l=F.querySelector('.heures');if(l)l.scrollLeft=g}}
+const lit=u=>fetch(u,{cache:'no-cache',signal:AbortSignal.timeout?.(15000)}).then(r=>{if(!r.ok)throw r.status;return r.json()});
+let enCours=0;
+async function lireM(){if(Date.now()-enCours<6e4)return;enCours=Date.now();
+  if(window.claude)await lit('meteo-copie.json').then(x=>{MT=x}).catch(()=>{});
+  else{await Promise.all([Date.now()-MT.pl<15*6e4||lit(PREV).then(p=>{if(p.daily&&p.hourly&&p.current){MT.p=p;MT.pl=Date.now()}}),lit(VIGI).then(v=>{if(Array.isArray(v.alertes)&&Date.parse(v.lu))MT.v=v})].map(q=>Promise.resolve(q).catch(e=>console.warn('Météo non rafraîchie',e))));
+    // Prévisions du robot en secours, si elles sont plus récentes que celles du téléphone
+    const v=MT.v;if(v?.p?.daily&&v.p.hourly&&v.p.current&&!(MT.pl>=v.pl)){MT.p=v.p;MT.pl=v.pl}
+    try{localStorage.setItem('voreppe-meteo',JSON.stringify(MT))}catch{}}
+  meteo()}
+$('meteo').onclick=$('vigi').onclick=()=>{meteo();$('m-fen').showModal();$('m-fen').scrollTop=0;lireM()};
+$('m-ferme').onclick=()=>$('m-fen').close();$('m-fen').onclick=e=>{if(e.target===$('m-fen'))$('m-fen').close()};
+meteo();lireM();setInterval(()=>{if(document.hidden)return;meteo();if(Date.now()-enCours>15*6e4)lireM()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){meteo();lireM()}});
 
 // Mon compte : tout reste dans la mémoire de l'appareil, rien n'est envoyé
 const CLE='voreppe-compte';

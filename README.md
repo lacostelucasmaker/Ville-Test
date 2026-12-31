@@ -5,6 +5,7 @@ Prototype non officiel d'application pour la ville de Voreppe. Ce n'est pas un s
 - Site statique publié par GitHub Pages : https://lacostelucasmaker.github.io/Ville-Test/
 - Infos relevées sur [voreppe.fr](https://www.voreppe.fr), à la date affichée en haut de l'appli. Pas de mise à jour automatique.
 - « Info flash » de l'accueil : son texte est dans `info-flash.txt`, à modifier directement sur GitHub. Elle disparaît seule après sa date de fin. Inutile de changer `sw.js` pour ce fichier.
+- Météo : prévisions [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, offre gratuite réservée à un usage non commercial). Vigilance de l'Isère : Météo-France, via le flux public [MeteoAlarm](https://meteoalarm.org/), relevée toutes les 30 minutes environ par `.github/workflows/vigilance.yml` et rangée dans la branche `donnees`. Aucune clé. GitHub suspend ce robot après 60 jours sans activité sur le dépôt : le relancer dans l'onglet Actions.
 - « Mon compte » est un espace local : données gardées dans le navigateur de l'appareil, jamais envoyées.
 - Aucun compte en ligne, aucun serveur, aucun signalement envoyé.
 - À chaque publication, changer le numéro de version dans `sw.js` pour vider l'ancienne copie des téléphones.
