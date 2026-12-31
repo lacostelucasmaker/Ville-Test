@@ -151,5 +151,20 @@ select{display:block;width:100%;min-height:50px;padding:11px 14px;border:1px sol
 .vitrine{margin:14px 0 0;padding:18px 16px 14px;border-radius:16px;background:#17707E;color:#fff}.vitrine h2{display:flex;align-items:center;gap:10px;margin:0 0 6px}.vitrine p{margin:0 0 12px}.vitrine .acts{margin:0 0 12px}.vitrine .btn{background:none;border-color:#fff;color:#fff}.vitrine .clair{background:#fff;color:#0E2A33}.vitrine>small{font-size:14px}
 .promo{display:block;margin:0 0 10px;padding:12px 14px;border-radius:12px;background:#0E2A33;color:#fff;font-weight:600;line-height:1.3;text-decoration:none}.promo small{display:block;font-size:14px;font-weight:400;color:#C6D8DB}
 .pro{margin-top:32px}.pro a{display:inline-block;padding:10px 0;font-weight:600}
-nav a{position:relative}nav .point::after{content:"";position:absolute;top:7px;left:calc(50% + 9px);width:11px;height:11px;border-radius:50%;background:var(--or);border:2px solid #0E2A33}
+nav a{position:relative}nav .point .pic::after{content:"";position:absolute;top:-1px;right:5px;width:11px;height:11px;border-radius:50%;background:var(--or);border:2px solid #0E2A33}
 @media(max-width:430px){nav{grid-template-columns:repeat(6,auto)}nav a{font-size:12px;padding-inline:0}}@media(max-width:359px){nav a{font-size:11px}}
+/* Barre d'onglets : une couleur par icône, pastille pleine pour l'onglet actif */
+nav a{--ic:#FFD23F;padding-top:7px;gap:2px}nav [href="#agenda"]{--ic:#FF8A7A}nav [href="#carte"]{--ic:#7BDB8E}nav [href="#services"]{--ic:#6FC3FF}nav [href="#signaler"]{--ic:#FFA45C}nav [href="#commerces"]{--ic:#D7A6FF}
+.pic{position:relative;display:grid;place-items:center;width:46px;height:28px;border-radius:14px;color:var(--ic);transition:background .2s,color .2s}
+nav a[aria-current]{box-shadow:inset 0 4px var(--ic)}nav a[aria-current] .pic{background:var(--ic);color:#0E2A33}
+@media(min-width:760px){nav a{padding:12px 14px;gap:6px}nav a[aria-current]{box-shadow:inset 0 -4px var(--ic)}}
+.joue .pic{animation:pic-rond .45s ease-out}.joue svg{animation:pic-saut .6s ease-out}
+.joue[href="#agenda"] svg{animation-name:pic-page}.joue[href="#carte"] svg{animation-name:pic-plie}.joue[href="#services"] svg{animation-name:pic-glisse}.joue[href="#signaler"] svg{animation-name:pic-secoue}.joue[href="#commerces"] svg{animation-name:pic-balance;transform-origin:50% 0}
+@keyframes pic-rond{0%{box-shadow:0 0 0 0 var(--ic)}100%{box-shadow:0 0 0 12px #0000}}
+@keyframes pic-saut{30%{transform:translateY(-8px) scale(1.12)}60%{transform:none}78%{transform:translateY(-3px)}}
+@keyframes pic-page{0%{transform:perspective(90px) rotateX(0)}100%{transform:perspective(90px) rotateX(360deg)}}
+@keyframes pic-plie{35%{transform:scaleX(.25)}70%{transform:scaleX(1.2)}}
+@keyframes pic-glisse{30%{transform:translateY(7px) scale(.8)}65%{transform:translateY(-4px) scale(1.1)}}
+@keyframes pic-secoue{15%,55%{transform:rotate(-16deg)}35%,75%{transform:rotate(16deg)}}
+@keyframes pic-balance{20%{transform:rotate(18deg)}45%{transform:rotate(-14deg)}70%{transform:rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){nav *{animation:none!important;transition:none!important}}

@@ -11,7 +11,7 @@ const VUES={accueil:'Accueil',commerces:'Commerces',agenda:'Agenda',carte:'Carte
 // Un raccourci peut viser une partie précise d'une vue
 const AUTRES={compte:'Mon compte',commercant:'Espace commerçant'};
 const DANS={numeros:'services',cine:'agenda',qr:'commerces'};
-$('nav').innerHTML=Object.entries(VUES).map(([k,n])=>`<a href="#${k}">${ico(I[k==='commerces'?'commerce':k])}${n}</a>`).join('');$('lien-compte').innerHTML=ico(I.compte);
+$('nav').innerHTML=Object.entries(VUES).map(([k,n])=>`<a href="#${k}"><span class="pic">${ico(I[k==='commerces'?'commerce':k])}</span>${n}</a>`).join('');$('lien-compte').innerHTML=ico(I.compte);
 $('rapides').innerHTML=[['signaler','signaler','Signaler un problème'],['numeros','tel','Numéros utiles'],['r-demarches','services','Démarches'],['p-dechets','bac','Déchets et tri'],['cine','film','Séances de cinéma'],['r-lieux','lieu','Lieux et équipements'],['associations','gens','Associations'],['p-recevoir-les-alertes','alerte','Recevoir les alertes']]
   .map(([h,i,t])=>`<a href="#${h}">${ico(I[i])}${t}</a>`).join('');
 
@@ -63,6 +63,8 @@ function net(h){const f=document.createDocumentFragment();
   go(new DOMParser().parseFromString(h,'text/html').body,f);return f}
 const brut=h=>new DOMParser().parseFromString(h.replace(/<\/(p|li|h3|h4|td)>|<br>/g,' $&'),'text/html').body.textContent.replace(/\s+/g,' ').trim();
 
+// Icône animée au toucher : la classe est retirée puis remise pour rejouer l'animation à chaque fois
+$('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;a.classList.remove('joue');void a.offsetWidth;a.classList.add('joue')});
 // Navigation
 let D=null,carteLue=false,index=[],ouvrir=null;const PAR={};
 async function carte(){if(carteLue)return;carteLue=true;
