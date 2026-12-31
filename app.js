@@ -98,7 +98,24 @@ addEventListener('hashchange',()=>{pile+=retour?-1:1;va();if(!retour&&!DANS[loca
 
 const rang=(h,t,s,x='')=>`<li><a href="#${h}"${x}><span>${esc(t)}${s?`<small>${esc(s)}</small>`:''}</span></a></li>`;
 const long=d=>fmt(d,{day:'numeric',month:'long',year:'numeric'}),jl=d=>fmt(d,{weekday:'long',day:'numeric',month:'long'});
-function dates(L){return L.map(e=>`<li><a href="#${e.id}"><time datetime="${esc(e.d)}">${fmt(e.d,{weekday:'short'})}<strong>${+e.d.slice(8)}</strong>${fmt(e.d,{month:'short'})}</time><div><b>${esc(e.t)}</b><span>${e.f?`Jusqu’au ${fmt(e.f,{day:'numeric',month:'long'})}, `:''}${esc([e.h,e.l].filter(Boolean).join(', '))}</span></div></a></li>`).join('')}
+// Icône d'un événement : déduite du titre, puis de la catégorie, puis du lieu. Le premier motif trouvé gagne, sinon icône neutre.
+const GENRES=[
+  ['cine','Cinéma',/\bcine|\bfilms?\b|avant-premiere|projection/,I.film],
+  ['musique','Musique',/concert|musi(que|cal|cien)|gospel|chora(le|ux)|\bchant|orchestre|\bjazz|\brock\b|recital|piano|festival stravinsky/,'<path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>'],
+  ['ceremonie','Vie municipale',/ceremonie|\bvoeux\b|commemorat|armistice|conseil municipal|reunion publique|inauguration|elections?\b|citoyen/,'<path d="M3 9.500 12 4l9 5.500zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>'],
+  ['creatif','Loisirs créatifs',/coutur|creatif|tricot|patchwork|broderie|poterie|\bdessin|peinture|bricolage/,'<circle cx="6" cy="6" r="2.500"/><circle cx="6" cy="18" r="2.500"/><path d="M8 7.500 20 18M8 16.500 20 6"/>'],
+  ['marche','Marché et brocante',/\bmarches? (de|du|aux|d.|artisan|noel|producteur|hebdo|nocturne)|^marche$|brocante|vide[- ]?(grenier|dressing)|\bpuces\b|braderie|\bbourse aux/,'<path d="M5 8h14l1 13H4zM9 11V7a3 3 0 0 1 6 0v4"/>'],
+  ['cafe','Café et repas',/\bcafes?\b|\brepas\b|\bbanquet|degustation|petit[- ]dejeuner|\bgouter|barbecue|\bbuvette/,'<path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3"/>'],
+  ['nature','Nature et balade',/\bnature\b|randonnee|balade|jardin|\bforet|compost|\bplantes?\b|environnement|biodiversite/,'<path d="M5 19C4 9 10 4 20 4c0 10-5 16-14 14M4 21c2-6 6-9 11-12"/>'],
+  ['sport','Sport',/\bsport|\bmatch|tournoi|\bcourse\b|\btrail\b|\bfoot|rugby|\bjudo|\btennis|\bvelo\b|cyclo|natation|\bgym|\byoga|petanque/,'<circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.500 4.500h-5L8 11zM12 3v5M20.500 9.500 16 11M17.500 19l-3-3.500M6.500 19l3-3.500M3.500 9.500 8 11"/>'],
+  ['livre','Lecture',/lecture|\blivres?\b|\bcontes?\b|mediatheque|bibliotheque|dedicace|\bauteur|litterair|\bpoesie/,'<path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/>'],
+  ['sante','Santé et solidarité',/\bsante\b|don du sang|solidari|telethon|octobre rose|prevention|depistage/,'<path d="M12 20S3.500 15 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 6-8.500 11-8.500 11z"/>'],
+  ['scene','Spectacle et culture',/spectacle|theatre|\bdanse|\bcirque|humour|exposition|\bexpo\b|vernissage|culturel/,'<path d="M5 4c4.500 1.500 9.500 1.500 14 0v8c0 5-3 8-7 9-4-1-7-4-7-9zM8.500 9.500h2M13.500 9.500h2M8.500 14c2 2 5 2 7 0"/>'],
+  ['fete','Fête',/\bfetes?\b|carnaval|feu d.artifice|\bbal\b|guinguette|\bnoel\b|halloween|kermesse/,'<path d="M4 20 9 8l7 7zM14 4v3M20 10h-3M19 5l-3 3M9.500 3.500v.1M20.500 14.500v.1"/>'],
+  ['gens','Rencontre',/rencontre|\bhabitants\b|\bjeux\b|\bseniors?\b|rosa parks/,I.gens]];
+function genre(e){for(const x of [e.t,e.c,e.l]){const s=sans(x).replace(/œ/g,'oe').replace(/[’]/g,"'"),t=s&&GENRES.find(t=>t[2].test(s));if(t)return t}return['autre','Événement',,I.agenda]}
+const imageE=e=>{const [k,n,,p]=genre(e);return`<span class="genre g-${k}" role="img" aria-label="${n}" title="${n}">${ico(p)}</span>`};
+function dates(L){return L.map(e=>`<li><a href="#${e.id}"><time datetime="${esc(e.d)}">${fmt(e.d,{weekday:'short'})}<strong>${+e.d.slice(8)}</strong>${fmt(e.d,{month:'short'})}</time><div><b>${esc(e.t)}</b><span>${e.f?`Jusqu’au ${fmt(e.f,{day:'numeric',month:'long'})}, `:''}${esc([e.h,e.l].filter(Boolean).join(', '))}</span></div>${imageE(e)}</a></li>`).join('')}
 const avenir=()=>{const {iso,m}=paris(),L=[];for(const f of D.films)for(const [d,h,v] of f.seances)if(d>iso||d===iso&&mn(h.replace('h',':'))>=m)L.push({d,h,v,f});return L.sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h))};
 const seances=(L,jour)=>L.map(s=>`<li><a href="#${s.f.id}"><time>${esc(hh(s.h.replace('h',':')))}</time><span>${esc(jour===2?jl(s.d):s.f.t)}<small>${jour===1?jl(s.d)+(s.v?', ':''):''}${esc(s.v)}</small></span></a></li>`).join('');
 
@@ -112,7 +129,7 @@ function page(h){const P=$('page');P.onclick=P.onchange=null;
   const itin=p.geo?`https://www.openstreetmap.org/directions?to=${p.geo[0]}%2C${p.geo[1]}`:'';
   P.innerHTML=`<h1>${esc(p.t)}</h1>${etoile(p.id,p.t)}`
    +(p.k==='actus'&&p.d?`<p class="pt">Publié le ${long(p.d)}</p>`:'')
-   +(p.k==='agenda'?`<div class="infos"><p>${esc(jl(p.d))}${p.f?' au '+esc(jl(p.f)):''}${p.h?', '+esc(p.h):''}</p>${p.l||p.ad?`<p>${esc([p.l,p.ad].filter(Boolean).join(', '))}</p>`:''}</div>`:'')
+   +(p.k==='agenda'?`<div class="infos genre-l">${imageE(p)}<div><p>${esc(jl(p.d))}${p.f?' au '+esc(jl(p.f)):''}${p.h?', '+esc(p.h):''}</p>${p.l||p.ad?`<p>${esc([p.l,p.ad].filter(Boolean).join(', '))}</p>`:''}</div></div>`:'')
    +(p.k!=='agenda'&&(p.ad||p.tel||itin)?`<div class="infos">${p.ad?`<p>${esc(p.ad)}</p>`:''}<div class="acts">${p.tel?`<a class="btn" href="${esc(tel(p.tel))}">Appeler le ${esc(p.tel)}</a>`:''}${itin?`<a class="btn" href="${itin}" ${ext}>Itinéraire</a>`:''}</div></div>`:'')
    +p.s.map((s,i)=>s.t?`<details id="s${i}"><summary><span>${esc(s.t)}</span></summary><div class="texte" data-i="${i}"></div></details>`:`<div class="texte" data-i="${i}"></div>`).join('')
    +(p.seances?`<h2>Séances</h2><ul class="seances">${seances(avenir().filter(x=>x.f===p),2)||'<li><p>Plus de séance annoncée.</p></li>'}</ul>`:'')
@@ -201,7 +218,7 @@ function comptes(){return COMPTES.map(([t,s,cle,id])=>{const p=PAR[id];if(!p)ret
 function compte(dit=''){const m=moi(),F=D?suivis():[];
   $('salut').textContent=m.nom?`Bonjour ${m.nom}`:'Mon compte';
   $('dit-compte').textContent=dit;$('nom').value=m.nom;$('ad').value=m.ad;
-  $('favs').innerHTML=F.map(f=>`<li><${f.h?`a href="#${esc(f.h)}"${f.as?` data-as="${esc(f.as)}"`:''}`:'div'}><span>${esc(f.t)}<small>${esc(f.x)}</small></span></${f.h?'a':'div'}><button type="button" class="oter" data-oter="${esc(f.id)}" aria-label="Retirer ${esc(f.t)}">Retirer</button></li>`).join('')||'<li><p class="pt">Rien pour l’instant. Ouvrez un rendez-vous, un film, une association ou une page d’infos, puis touchez l’étoile.</p></li>';
+  $('favs').innerHTML=F.map(f=>`<li><${f.h?`a href="#${esc(f.h)}"${f.as?` data-as="${esc(f.as)}"`:''}`:'div'}>${{agenda:imageE,films:()=>imageE({c:'Cinéma'})}[PAR[f.h]?.k]?.(PAR[f.h])||''}<span>${esc(f.t)}<small>${esc(f.x)}</small></span></${f.h?'a':'div'}><button type="button" class="oter" data-oter="${esc(f.id)}" aria-label="Retirer ${esc(f.t)}">Retirer</button></li>`).join('')||'<li><p class="pt">Rien pour l’instant. Ouvrez un rendez-vous, un film, une association ou une page d’infos, puis touchez l’étoile.</p></li>';
   $('sigs').innerHTML=m.sig.map((s,i)=>`<details><summary><span>${esc(s.t)}<small>Préparé le ${esc(long(s.d))}</small></span></summary><pre>${esc(s.x)}</pre><div class="acts"><button type="button" class="btn" data-copie="${i}">Copier</button><button type="button" class="btn" data-jette="${i}">Supprimer</button></div></details>`).join('')||'<p class="pt">Aucun. Après avoir préparé un signalement, vous pourrez le garder ici.</p>';
   $('enligne').innerHTML=D?comptes():'';$('sur').hidden=true;$('efface').hidden=false}
 const redit=t=>{compte(t);bonjour();$('dit-compte').focus()};

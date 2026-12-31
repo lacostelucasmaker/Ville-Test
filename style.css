@@ -35,7 +35,7 @@ details p{margin:0 0 12px;max-width:65ch}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font-weight:600;text-decoration:none;text-align:center}
 .btn:hover{background:var(--soft)}.plein,.plein:hover{background:#17707E;border-color:#17707E;color:#fff}
 .dates,.tels,.films{list-style:none;margin:0;padding:0}
-.dates a{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.dates a{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
 .dates a:hover b{text-decoration:underline}
 .dates time{display:grid;justify-items:center;padding:6px 0 7px;border-radius:12px;background:#0E2A33;color:#fff;font-size:13px;line-height:1.15;font-weight:600;box-shadow:0 0 0 1px #2A4F5A}.dates time strong{font-size:24px;line-height:1.05}
 .dates b{display:block;font-weight:600;line-height:1.25}.dates span{font-size:15px;color:var(--mut)}
@@ -168,3 +168,7 @@ nav a[aria-current]{box-shadow:inset 0 4px var(--ic)}nav a[aria-current] .pic{ba
 @keyframes pic-secoue{15%,55%{transform:rotate(-16deg)}35%,75%{transform:rotate(16deg)}}
 @keyframes pic-balance{20%{transform:rotate(18deg)}45%{transform:rotate(-14deg)}70%{transform:rotate(8deg)}}
 @media(prefers-reduced-motion:reduce){nav *{animation:none!important;transition:none!important}}
+/* Icône par type d'événement */
+.genre{--g:light-dark(#4B626A,#B0C6CA)}.genre,.dates .genre{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;color:var(--g);background:color-mix(in srgb,var(--g) 16%,var(--bg))}.genre .i{width:26px;height:26px;margin:0}
+.genre-l{display:flex;align-items:center;gap:14px}.genre-l p:last-child{margin:0}
+.g-cine{--g:light-dark(#B3352A,#FF8A7A)}.g-musique{--g:light-dark(#7B3FB5,#D7A6FF)}.g-ceremonie{--g:light-dark(#1F5FA8,#6FC3FF)}.g-creatif{--g:light-dark(#B02E73,#FF9CCB)}.g-marche{--g:light-dark(#A34F0C,#FFA45C)}.g-cafe{--g:light-dark(#855316,#E9BE84)}.g-nature{--g:light-dark(#2C7A3C,#7BDB8E)}.g-sport{--g:light-dark(#17707E,#7FD0DD)}.g-livre{--g:light-dark(#4650B8,#AEB6FF)}.g-sante{--g:light-dark(#B8264B,#FF93A9)}.g-scene{--g:light-dark(#8A3A94,#EFA0F5)}.g-fete{--g:light-dark(#80620A,#FFD23F)}.g-gens{--g:light-dark(#19705C,#74D9BE)}
