@@ -12,8 +12,8 @@ const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 const I={accueil:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',agenda:'<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>',carte:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',services:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',signaler:'<path d="M12 4 2.500 20h19zM12 10v4M12 17v.1"/>',tel:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',film:'<path d="M3 5h18v14H3zM8 5v14M16 5v14M3 12h18"/>',bac:'<path d="M5 7h14l-1.500 13h-11zM3 7h18M9 7V4h6v3"/>',lieu:'<path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',gens:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>',compte:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>',commerce:'<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"/>',alerte:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>'};
 const VUES={accueil:'Accueil',commerces:'Commerces',agenda:'Agenda',carte:'Carte',services:'Infos',signaler:'Signaler'};
 // Un raccourci peut viser une partie précise d'une vue
-const AUTRES={compte:'Mon compte',commercant:'Espace commerçant'};
-const DANS={numeros:'services',cine:'agenda',qr:'commerces'};
+const AUTRES={compte:'Mon compte',commercant:'Espace commerçant',service:'Espace des services'};
+const DANS={numeros:'services',cine:'agenda',qr:'commerces',signalements:'signaler',reponses:'signaler'};
 $('nav').innerHTML=Object.entries(VUES).map(([k,n])=>`<a href="#${k}"><span class="pic">${ico(I[k==='commerces'?'commerce':k])}</span>${n}</a>`).join('');$('lien-compte').innerHTML=ico(I.compte);
 $('rapides').innerHTML=[['signaler','signaler','Signaler un problème'],['numeros','tel','Numéros utiles'],['r-demarches','services','Démarches'],['p-dechets','bac','Déchets et tri'],['cine','film','Séances de cinéma'],['r-lieux','lieu','Lieux et équipements'],['associations','gens','Associations'],['p-recevoir-les-alertes','alerte','Recevoir les alertes']]
   .map(([h,i,t])=>`<a href="#${h}">${ico(I[i])}${t}</a>`).join('');
@@ -92,7 +92,7 @@ async function carte(){if(carteLue)return;carteLue=true;
 const lu={};let ici=location.hash;
 function va(){lu[ici]=$('contenu').scrollTop;const avant=ici;ici=location.hash;
   const h=ici.slice(1),sous=/^(p|r|c)-|^associations$/.test(h)&&D,v=sous?'page':DANS[h]||(VUES[h]||AUTRES[h]?h:'accueil');
-  const p=PAR[h],onglet=v==='commercant'||h.startsWith('c-')?'commerces':v!=='page'?v:['agenda','films'].includes(p?.k)?'agenda':'services';
+  const p=PAR[h],onglet=v==='commercant'||h.startsWith('c-')?'commerces':v==='service'?'signaler':v!=='page'?v:['agenda','films'].includes(p?.k)?'agenda':'services';
   for(const k of [...Object.keys(VUES),...Object.keys(AUTRES),'page'])$('v-'+k).hidden=k!==v;
   for(const a of [...$('nav').children,$('lien-compte')]){const on=a.hash==='#'+onglet;on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
   if(v==='carte')carte();
@@ -101,10 +101,12 @@ function va(){lu[ici]=$('contenu').scrollTop;const avant=ici;ici=location.hash;
   if(v==='commerces'){commerces();if(h==='qr'&&$('qr'))$('qr').open=true}
   pastille();
   if(v==='commercant'){client=null;commercant()}
-  if(v==='signaler')$('mon-ad').hidden=!moi().ad;
+  if(h!=='signaler')neufS();
+  if(v==='signaler'){$('mon-ad').hidden=!moi().ad;ongletS(h)}
+  if(v==='service')espaceS();
   $('retour').hash=h.startsWith('c-')?'commerces':'services';
   if(v==='page')page(h,avant);
-  ecran=v==='page'?$('page').querySelector('h1')?.textContent||'Page':v==='compte'?'Mon compte':VUES[v]||AUTRES[v];majTitre();
+  ecran=h==='signalements'?'Mes signalements':h==='reponses'?'Réponses de la ville':v==='page'?$('page').querySelector('h1')?.textContent||'Page':v==='compte'?'Mon compte':VUES[v]||AUTRES[v];majTitre();
   if(DANS[h]&&$(h))$(h).scrollIntoView();else if(ouvrir!==null&&$('s'+ouvrir)){$('s'+ouvrir).open=true;$('s'+ouvrir).scrollIntoView()}else $('contenu').scrollTop=retour?lu[ici]||0:0;
   ouvrir=null;retour=false}
 let retour=false;addEventListener('popstate',()=>{retour=!clic;clic=false});let clic=false;
@@ -163,7 +165,7 @@ let voulu='';
 // Recherche dans toute l'appli : le titre compte plus que le texte
 const VIDE=new Set('le la les un une des du de et a au aux en pour par sur mon ma mes son sa l d'.split(' '));
 const mots=q=>{const L=sans(q).split(/[^a-z0-9]+/).filter(Boolean),u=L.filter(w=>!VIDE.has(w));return(u.length?u:L).map(w=>w.length>4?w.replace(/s$/,''):w)};
-function indexe(){index.push({t:'Mes commerçants',s:'Démonstration',h:'commerces',a:' mes commercants',b:' commerce commerces boutique magasin fidelite carte promotion'});const aj=(t,s,h,x,i)=>index.push({t,s,h,i,a:' '+sans(t),b:' '+sans(x)});
+function indexe(){index.push({t:'Mes commerçants',s:'Démonstration',h:'commerces',a:' mes commercants',b:' commerce commerces boutique magasin fidelite carte promotion'},{t:'Mes signalements',s:'Démonstration',h:'signalements',a:' mes signalements',b:' signaler signalement probleme voirie proprete'},{t:'Réponses de la ville',s:'Signalements, démonstration',h:'reponses',a:' reponses de la ville',b:' signalement reponse mairie service'});const aj=(t,s,h,x,i)=>index.push({t,s,h,i,a:' '+sans(t),b:' '+sans(x)});
   for(const p of D.pages)p.s.forEach((s,i)=>aj(s.t||p.t,s.t?p.t:D.rubriques[p.r],p.id,(p.k2||'')+' '+(s.t?p.t+' ':'')+(p.ad||'')+' '+brut(s.h),s.t?i:null)),p.s.length||aj(p.t,D.rubriques[p.r],p.id,p.ad||'',null);
   const auj=paris().iso;
   for(const a of D.actus)aj(a.t,'Actualité'+(a.d?', '+long(a.d):''),a.id,a.s.map(s=>brut(s.h)).join(' '),null);
@@ -326,7 +328,8 @@ function compte(dit=''){const m=moi(),F=D?suivis():[];
   $('salut').textContent=m.nom?`Bonjour ${m.nom}`:'Mon compte';
   $('dit-compte').textContent=dit;$('nom').value=m.nom;$('ad').value=m.ad;
   $('favs').innerHTML=F.map(f=>`<li><${f.h?`a href="#${esc(f.h)}"${f.as?` data-as="${esc(f.as)}"`:''}`:'div'}>${{agenda:imageE,films:()=>imageE({c:'Cinéma'})}[PAR[f.h]?.k]?.(PAR[f.h])||''}<span>${esc(f.t)}<small>${esc(f.x)}</small></span></${f.h?'a':'div'}><button type="button" class="oter" data-oter="${esc(f.id)}" aria-label="Retirer ${esc(f.t)}">Retirer</button></li>`).join('')||'<li><p class="pt">Rien pour l’instant. Ouvrez un rendez-vous, un film, une association ou une page d’infos, puis touchez l’étoile.</p></li>';
-  $('sigs').innerHTML=m.sig.map((s,i)=>`<details><summary><span>${esc(s.t)}<small>Préparé le ${esc(long(s.d))}</small></span></summary><pre>${esc(s.x)}</pre><div class="acts"><button type="button" class="btn" data-copie="${i}">Copier</button><button type="button" class="btn" data-jette="${i}">Supprimer</button></div></details>`).join('')||'<p class="pt">Aucun. Après avoir préparé un signalement, vous pourrez le garder ici.</p>';
+  const S=sigs().filter(s=>s.moi);
+  $('sigs').innerHTML=S.map(s=>carteS(s)).join('')+m.sig.map((s,i)=>`<details><summary><span>${esc(s.t)}<small>Préparé le ${esc(long(s.d))}</small></span></summary><pre>${esc(s.x)}</pre><div class="acts"><button type="button" class="btn" data-copie="${i}">Copier</button><button type="button" class="btn" data-jette="${i}">Supprimer</button></div></details>`).join('')||(S.length?'':'<p class="pt">Aucun. Vos signalements et leurs réponses apparaîtront ici.</p>');
   $('enligne').innerHTML=D?comptes():'';notifs();$('sur').hidden=true;$('efface').hidden=false}
 const redit=t=>{compte(t);bonjour();$('dit-compte').focus()};
 $('v-compte').addEventListener('click',async e=>{const b=e.target.closest('button,[data-as]');if(!b)return;const m=moi(),k=b.dataset;
@@ -336,7 +339,7 @@ $('v-compte').addEventListener('click',async e=>{const b=e.target.closest('butto
   else if(k.copie){try{await navigator.clipboard.writeText(m.sig[+k.copie].x);b.textContent='Copié'}catch{b.textContent='Copie impossible'}}
   else if(b.id==='efface'){b.hidden=true;$('sur').hidden=false;$('non').focus()}
   else if(b.id==='non'){$('sur').hidden=true;$('efface').hidden=false;$('efface').focus()}
-  else if(b.id==='oui'){let ok=true;try{localStorage.removeItem(CLE);localStorage.removeItem('voreppe-signal');localStorage.removeItem(CLEC);localStorage.removeItem(CLEN);ranger();pastille()}catch{ok=false}$('sig').reset();$('photo').onchange?.();$('pret').hidden=true;$('pret').innerHTML='';redit(ok?'Votre espace est effacé de cet appareil.':PLEIN)}});
+  else if(b.id==='oui'){let ok=true;try{localStorage.removeItem(CLE);localStorage.removeItem('voreppe-signal');localStorage.removeItem(CLEC);localStorage.removeItem(CLES);localStorage.removeItem(CLEN);ranger();pastille()}catch{ok=false}$('sig').reset();$('photo').onchange?.();neufS();redit(ok?'Votre espace est effacé de cet appareil.':PLEIN)}});
 $('infos-moi').onsubmit=e=>{e.preventDefault();const m=moi();m.nom=$('nom').value.trim();m.ad=$('ad').value.trim();redit(garder(m)?'Enregistré sur cet appareil.':PLEIN)};
 
 // Notifications : les choix vivent dans la page, une copie sert à l'arrière-plan (notifs.js). Rien n'est coché d'avance.
@@ -518,7 +521,42 @@ function commercant(dit=''){const m=com(),id=m.gere,r=regle(m,id),L=m.pubs.filte
     if(a==='zero'){client=null;try{localStorage.removeItem(CLEC);pastille();return redit('La démonstration repart de zéro.')}catch{return redit(PLEIN)}}
     redit(gardeC(m)?t:PLEIN)}}
 
-// Signalement : l'appli rédige, la personne envoie
+// Signalements publics : démonstration. Exemples fictifs, tout reste sur l'appareil, la mairie ne reçoit rien.
+// Chaque type tombe dans un service de la commune. Noms repris de l'organigramme de voreppe.fr, répartition à valider par la mairie.
+const CLES='voreppe-signalements';
+const SERVICES={espace:{t:'Espace public',s:'voirie, espaces verts, propreté',types:['voirie','proprete','vert','lumiere','bac']},police:{t:'Police municipale',s:'stationnement, sécurité',types:['securite']},accueil:{t:'Accueil de la mairie',s:'tout le reste',types:[]}};
+const serviceDe=type=>Object.keys(SERVICES).find(k=>SERVICES[k].types.includes(type))||'accueil';
+// Règle de Lucas : un signalement devient public quand la ville y répond. Avant, seuls l'auteur et le service le voient.
+// prive : la ville a répondu à l'auteur sans publier.
+const ETATS={attente:['En attente de réponse',''],cours:['Pris en charge','cours'],fait:['Résolu','fait'],prive:['Réponse privée','']};
+const ilya=n=>new Date(Date.parse(paris().iso)-n*864e5).toISOString().slice(0,10);
+const exemplesS=()=>[
+  {id:'ex1',type:'voirie',ou:'Rue de l’Exemple, devant le n° 12',x:'Un trou s’est formé au bord de la chaussée. Les vélos font un écart.',d:ilya(2),sv:'espace',e:'attente',r:[]},
+  {id:'ex2',type:'proprete',ou:'Parking de l’Exemple',x:'Des cartons et un matelas sont déposés à côté des conteneurs.',d:ilya(5),sv:'espace',e:'cours',r:[{d:ilya(4),sv:'espace',x:'Merci. Une équipe passera enlever ce dépôt cette semaine.'}]},
+  {id:'ex3',type:'vert',ou:'Square de l’Exemple',x:'Une branche cassée pend au-dessus du banc.',d:ilya(12),sv:'espace',e:'fait',r:[{d:ilya(10),sv:'espace',x:'La branche a été coupée ce matin. Le banc est de nouveau accessible.'}]},
+  {id:'ex4',type:'securite',ou:'Place de l’Exemple',x:'La voiture de M. Exemple est encore garée sur le passage piéton de l’école.',d:ilya(1),sv:'police',e:'attente',r:[]}];
+function sigs(){let L=null;try{L=JSON.parse(localStorage.getItem(CLES))}catch{}
+  return(Array.isArray(L)?L:exemplesS()).filter(s=>s&&s.id&&ETATS[s.e]&&SERVICES[s.sv]&&Array.isArray(s.r))}
+const gardeS=L=>{try{localStorage.setItem(CLES,JSON.stringify(L));return true}catch{return false}};
+const publicS=s=>s.e==='cours'||s.e==='fait';
+const typeS=s=>D?.signal.find(x=>x.id===s.type)?.t||'Signalement';
+const DEMOS='<div class="infos demo"><p>Démonstration, exemples fictifs.</p>La mairie ne reçoit rien. Vos essais ne sont visibles que sur cet appareil.</div>';
+const reponseS=r=>`<div class="rep"><b>${esc(SERVICES[r.sv]?.t||'La ville')}</b><p>${esc(r.x)}</p><small>Réponse du ${esc(long(r.d))}</small></div>`;
+const carteS=(s,suite='')=>`<article class="sgn"><span class="etat ${ETATS[s.e][1]}">${ETATS[s.e][0]}</span><h3>${esc(typeS(s))}</h3><small>${esc(s.ou)}</small><p>${esc(s.x)}</p><small>${s.moi?'Votre signalement, sans votre nom pour les autres':'Signalement anonyme'}, ${esc(long(s.d))}. Service : ${esc(SERVICES[s.sv].t)}.</small>${s.e==='attente'&&s.moi?'<p class="pt">Il deviendra public quand la ville aura répondu. D’ici là, vous seul et le service le voyez.</p>':s.e==='prive'?'<p class="pt">La ville a répondu sans publier. Ce signalement n’est pas public.</p>':''}${s.m?'<p class="pt">Texte modifié par le service avant publication.</p>':''}${s.r.map(reponseS).join('')}${suite}</article>`;
+
+let filtreS='';
+function ongletS(h){for(const a of $('onglets').children)a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  $('s-form').hidden=h!=='signaler';$('s-liste').hidden=h==='signaler';if(h==='signaler')return;
+  const L=sigs();
+  if(h==='signalements'){$('s-liste').onclick=null;$('s-liste').innerHTML=DEMOS+(L.filter(s=>s.moi).map(s=>carteS(s)).join('')||'<p>Vous n’avez rien signalé depuis cet appareil.</p>');return}
+  const N=L.filter(s=>s.e==='attente').length,P=L.filter(publicS).sort((a,b)=>b.r.at(-1).d.localeCompare(a.r.at(-1).d)),
+  maj=()=>{const V=P.filter(s=>!filtreS||s.e===filtreS);
+    $('s-liste').innerHTML=DEMOS+`<p class="compteur"><strong>${N}</strong><span>signalement${N>1?'s':''} en attente de réponse<small>Chiffre de démonstration. Leur contenu n’est pas public.</small></span></p><div class="puces" role="group" aria-label="Filtrer par état">${[['','Tous'],['cours','Pris en charge'],['fait','Résolus']].map(([k,t])=>`<button type="button" data-f="${k}" aria-pressed="${k===filtreS}">${t} (${k?P.filter(s=>s.e===k).length:P.length})</button>`).join('')}</div>`+(V.map(s=>carteS(s)).join('')||'<p>Aucun signalement ici.</p>')};maj();
+  $('s-liste').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filtreS=b.dataset.f;maj();$('s-liste').querySelector(`[data-f="${filtreS}"]`).focus()}}
+
+// Téléphone, e-mail ou plaque : refusés, puisque le texte devient public
+const perso=t=>/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(t)?'une adresse e-mail':/(?:\+33|0033|\b0)[\s.-]?[1-9](?:[\s.-]?\d\d){4}\b/.test(t)?'un numéro de téléphone':/\b[A-Z]{2}[\s-]?\d{3}[\s-]?[A-Z]{2}\b/i.test(t)?'une plaque d’immatriculation':'';
+const neufS=()=>{$('pret').hidden=true;$('pret').innerHTML='';$('sig').hidden=false};
 function signal(S){
   $('types').innerHTML=S.map(s=>`<label><input type="radio" name="type" id="t-${s.id}" value="${s.id}">${esc(s.t)}</label>`).join('');
   const lire=()=>({type:document.querySelector('[name=type]:checked')?.value||'',ou:$('ou').value,quoi:$('quoi').value});
@@ -527,14 +565,46 @@ function signal(S){
   $('mon-ad').onclick=()=>{$('ou').value=moi().ad;garde();$('ou').focus()};
   $('sig').oninput=garde;let vu='';
   $('photo').onchange=()=>{if(vu)URL.revokeObjectURL(vu);const f=$('photo').files[0];vu=f?URL.createObjectURL(f):'';$('apercu').hidden=!f;if(f)$('apercu').src=vu};
-  $('sig').onsubmit=e=>{e.preventDefault();const r=lire(),s=S.find(x=>x.id===r.type),man=!s?'Choisissez le type de problème.':!r.ou.trim()?'Indiquez le lieu.':!r.quoi.trim()?'Décrivez le problème en quelques mots.':'';
-    $('err').textContent=man;if(man){(!s?$('t-'+S[0].id):!r.ou.trim()?$('ou'):$('quoi')).focus();$('pret').hidden=true;return}
-    const txt=`Signalement : ${s.t}\nLieu : ${r.ou.trim()}\n\n${r.quoi.trim()}`,ph=$('photo').files.length;
-    $('pret').innerHTML=`<h2>Votre message est prêt</h2><p>${s.tel?`Le plus direct est d’appeler le <a href="${tel(s.tel)}">${esc(s.tel)}</a>. ${esc(s.q)}.`:`Dans le formulaire de la ville, choisissez « ${esc(s.q)} »${ph?' et joignez votre photo':''}.`}</p><pre>${esc(txt)}</pre><div class="acts"><button type="button" class="btn plein" id="copie">Copier le message</button>${s.tel&&s.id!=='securite'?'':`<a class="btn" href="${CONTACT}" ${ext}>Ouvrir le formulaire de la ville</a>`}<button type="button" class="btn" id="range">Garder dans mon compte</button><button type="button" class="btn" id="neuf">Effacer</button></div><p id="dit" role="status"></p>`;
-    $('pret').hidden=false;$('pret').focus();$('pret').scrollIntoView({block:'start'});
+  $('sig').onsubmit=e=>{e.preventDefault();const r=lire(),ou=r.ou.trim(),quoi=r.quoi.trim(),s=S.find(x=>x.id===r.type),po=perso(ou),pq=perso(quoi);
+    const [man,c]=!s?['Choisissez le type de problème.',$('t-'+S[0].id)]:!ou?['Indiquez le lieu.',$('ou')]:po?[`Retirez ${po} du lieu : il sera public.`,$('ou')]:!quoi?['Décrivez le problème en quelques mots.',$('quoi')]:pq?[`Retirez ${pq} du message : il sera public.`,$('quoi')]:['',null];
+    $('err').textContent=man;if(man)return c.focus();
+    const sv=serviceDe(s.id),L=sigs();L.unshift({id:Date.now().toString(36),type:s.id,ou,x:quoi,d:paris().iso,sv,e:'attente',r:[],moi:true});
+    if(!gardeS(L)){$('err').textContent=PLEIN;return}
+    const txt=`Signalement : ${s.t}\nLieu : ${ou}\n\n${quoi}`,ph=$('photo').files.length;
+    $('pret').innerHTML=`<h2>Essai enregistré</h2><p><b>La mairie n’a rien reçu.</b> Cet essai reste sur votre appareil.</p><h3>Dans la version réelle</h3><ol><li>Il arriverait au service « ${esc(SERVICES[sv].t)} ».</li><li>Le service vous répondrait.</li><li>Votre signalement et la réponse deviendraient alors publics, sans votre nom.</li></ol><div class="acts"><a class="btn plein" href="#signalements">Voir mon signalement</a><a class="btn" href="#service" data-sv="${sv}">Jouer le rôle du service</a></div>
+      <h3>Le problème est réel ?</h3><p>${s.tel?`Le plus direct est d’appeler le <a href="${tel(s.tel)}">${esc(s.tel)}</a>. ${esc(s.q)}.`:`Dans le formulaire de la ville, choisissez « ${esc(s.q)} »${ph?' et joignez votre photo':''}.`}</p><div class="acts"><button type="button" class="btn" id="copie">Copier mon message</button>${s.tel&&s.id!=='securite'?'':`<a class="btn" href="${CONTACT}" ${ext}>Ouvrir le formulaire de la ville</a>`}<button type="button" class="btn" id="neuf">Faire un autre signalement</button></div><p id="dit" role="status"></p>`;
+    $('sig').reset();$('photo').onchange();garde();$('sig').hidden=true;
+    $('pret').hidden=false;$('pret').focus();$('contenu').scrollTop=0;
+    $('pret').querySelector('[data-sv]').onclick=()=>{gereS=sv};
     $('copie').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('dit').textContent='Message copié. Il vous reste à l’envoyer.'}catch{$('dit').textContent='Copie impossible ici. Sélectionnez le texte à la main.'}};
-    $('range').onclick=()=>{const m=moi();m.sig.unshift({t:s.t+', '+r.ou.trim(),d:paris().iso,x:txt});const ok=garder(m);$('range').disabled=ok;$('dit').textContent=ok?'Gardé dans votre compte, sans la photo. Il vous reste à l’envoyer.':PLEIN};
-    $('neuf').onclick=()=>{$('sig').reset();$('photo').onchange();$('pret').hidden=true;garde();$('t-'+S[0].id).focus()}}}
+    $('neuf').onclick=()=>{neufS();$('t-'+S[0].id).focus()}}}
+
+// Côté mairie : pas de fausse connexion, on choisit le service à essayer
+let gereS='espace';
+function espaceS(dit=''){const V=$('v-service').firstElementChild,L=sigs(),M=L.filter(s=>s.sv===gereS),n=k=>L.filter(s=>s.sv===k&&s.e==='attente').length;
+  const reponse=s=>`<label for="r-${s.id}">Réponse de la ville</label><textarea id="r-${s.id}" name="r" rows="3" maxlength="600"></textarea><div class="puces" role="group" aria-label="État après la réponse" style="margin-top:10px"><label><input type="radio" name="e" value="cours" checked>Pris en charge</label><label><input type="radio" name="e" value="fait">Résolu</label></div><p class="err" role="alert"></p>`;
+  const bloc=(t,K,f,vide)=>`<h2>${t} (${K.length})</h2>${K.map(f).join('')||`<p class="pt">${vide}</p>`}`;
+  V.innerHTML=`<a class="retour" href="#reponses">Réponses de la ville</a><h1>Espace des services</h1><p class="dit" role="status" tabindex="-1">${esc(dit)}</p>${DEMOS}
+   <label for="gereS">Service à essayer</label><select id="gereS">${Object.entries(SERVICES).map(([k,x])=>`<option value="${k}"${k===gereS?' selected':''}>${esc(x.t)}${n(k)?`, ${n(k)} à traiter`:''}</option>`).join('')}</select><p class="pt">Ce service reçoit : ${esc(SERVICES[gereS].s)}. Dans la version réelle, chaque agent se connectera. Répartition à valider par la mairie.</p>`
+   +bloc('À traiter',M.filter(s=>s.e==='attente'),s=>`<article class="sgn"><h3>${esc(typeS(s))}</h3><small>Sans nom d’auteur, ${esc(long(s.d))}</small><form data-id="${s.id}" novalidate><label for="o-${s.id}">Lieu, version publique</label><input id="o-${s.id}" name="ou" maxlength="120" value="${esc(s.ou)}"><label for="x-${s.id}">Texte, version publique</label><textarea id="x-${s.id}" name="x" rows="3" maxlength="600">${esc(s.x)}</textarea><p class="pt">Retirez ici un nom, une insulte ou une accusation. Ne changez pas le sens.</p>${reponse(s)}<div class="acts"><button class="btn plein">Répondre et publier</button><button type="button" class="btn" data-prive>Répondre sans publier</button></div>
+     <label for="v-${s.id}">Transférer à un autre service</label><select id="v-${s.id}" data-vers="${s.id}"><option value="">Choisir</option>${Object.entries(SERVICES).filter(([k])=>k!==s.sv).map(([k,x])=>`<option value="${k}">${esc(x.t)}</option>`).join('')}</select></form></article>`,'Rien à traiter.')
+   +bloc('Pris en charge, publics',M.filter(s=>s.e==='cours'),s=>carteS(s,`<form data-id="${s.id}" novalidate>${reponse(s)}<button class="btn plein">Publier la réponse</button></form>`),'Aucun.')
+   +bloc('Terminés',M.filter(s=>s.e==='fait'||s.e==='prive'),s=>carteS(s),'Aucun.')
+   +`<h2>Recommencer</h2><p class="pt">Efface vos essais et remet les exemples.</p><button type="button" class="btn" data-zero>Remettre à zéro</button>`;
+  const redit=t=>{espaceS(t);V.querySelector('.dit').focus();$('contenu').scrollTop=0};
+  const change=(id,f,t)=>{const L=sigs(),s=L.find(s=>s.id===id);if(!s)return;f(s);redit(gardeS(L)?t:PLEIN)};
+  const repond=(f,prive)=>{const c=f.elements,faute=(t,x)=>{f.querySelector('.err').textContent=t;x.focus()},r=c.r.value.trim();
+    if(c.x&&!prive)for(const [x,vide] of [[c.ou,'Indiquez le lieu.'],[c.x,'Le texte est vide.']]){const p=perso(x.value);if(!x.value.trim()||p)return faute(p?`Retirez ${p} avant de publier.`:vide,x)}
+    if(!r)return faute('Écrivez une réponse.',c.r);
+    const p=perso(r);if(!prive&&/plaque|e-mail/.test(p))return faute(`Retirez ${p} : la réponse est publique.`,c.r);
+    change(f.dataset.id,s=>{s.r.push({d:paris().iso,sv:s.sv,x:r});s.e=prive?'prive':c.e.value;
+      if(c.x&&!prive){const ou=c.ou.value.trim(),x=c.x.value.trim();if(ou!==s.ou||x!==s.x)s.m=true;s.ou=ou;s.x=x}},prive?'Réponse envoyée à l’auteur seul. Rien n’est publié.':'Réponse publiée dans « Réponses de la ville ».')};
+  V.onsubmit=e=>{e.preventDefault();repond(e.target,false)};
+  V.onchange=e=>{const t=e.target;if(t.id==='gereS'){gereS=t.value;espaceS();$('gereS').focus()}
+    else if(t.dataset.vers&&t.value)change(t.dataset.vers,s=>{s.sv=t.value},`Transféré : ${SERVICES[t.value].t}.`)};
+  V.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if('prive' in b.dataset)repond(b.form,true);
+    else if('zero' in b.dataset){try{localStorage.removeItem(CLES);redit('Les exemples sont remis en place.')}catch{redit(PLEIN)}}}}
 
 // Contenu : relevé chaque matin par le robot du dépôt (.github/workflows/contenu.yml), dans la branche « contenu ».
 // La dernière copie reçue reste sur le téléphone. contenu.json, livré avec l'appli, sert de secours. Le plus récent gagne.
@@ -555,7 +625,7 @@ if(!window.claude&&'serviceWorker' in navigator){
   // Pas de rechargement pendant une saisie ni quand une photo est jointe : il attend le prochain changement d'écran ou retour.
   const version=()=>fetch('sw.js',{method:'HEAD',cache:'no-store'}).then(r=>r.ok?r.headers.get('etag')||r.headers.get('last-modified'):null).catch(()=>null);
   let nouvelle=false,vu=Date.now();const charge=version();
-  const occupe=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||$('photo').files.length>0||['signaler','compte','commerces','commercant'].some(v=>$('v-'+v)&&!$('v-'+v).hidden);
+  const occupe=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||$('photo').files.length>0||['signaler','compte','commerces','commercant','service'].some(v=>$('v-'+v)&&!$('v-'+v).hidden);
   const recharge=()=>{if(nouvelle&&!occupe())location.reload()};
   document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;const v=await version();if(v&&v!==await charge)nouvelle=true;
     if(!nouvelle&&D&&D.releve<paris().iso&&Date.now()-vu>6e5){vu=Date.now();const d=await duRobot();if(d&&d.releve>D.releve)nouvelle=true}recharge()});
