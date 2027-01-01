@@ -545,7 +545,7 @@ Promise.all([duRobot(),livre()]).then(([a,b])=>{const d=a&&(!b||a.releve>=b.rele
 
 // Hors de Claude, sur un hébergement en https : installation sur le téléphone et lecture hors connexion
 if(!window.claude&&'serviceWorker' in navigator){
-  document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:'manifest.webmanifest'}),Object.assign(document.createElement('link'),{rel:'apple-touch-icon',href:'icons/icone-180.png'}));
+  document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:'manifest.webmanifest'}),Object.assign(document.createElement('link'),{rel:'apple-touch-icon',href:'icons/vallee-180.png'}));
   navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Hors connexion indisponible',e));
   // Android garde l'appli ouverte en arrière-plan : à chaque retour, on regarde si une version plus récente est en ligne et on recharge.
   // Pas de rechargement pendant une saisie ni quand une photo est jointe : il attend le prochain changement d'écran ou retour.
