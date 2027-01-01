@@ -14,3 +14,10 @@ self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method
   if(u.origin!==location.origin)return;
   // no-cache : GitHub Pages laisse le navigateur garder un fichier 10 minutes, on redemande donc toujours s'il a changé
   e.respondWith(fetch(r,{cache:'no-cache'}).then(x=>{if(x.ok){const y=x.clone();e.waitUntil(caches.open(C).then(c=>c.put(r,y)))}return x}).catch(()=>caches.match(r,{ignoreSearch:true}).then(x=>x||(r.mode==='navigate'?caches.match('index.html'):Response.error()))))});
+importScripts('notifs.js');F.push('notifs.js','icons/badge-96.png');
+// Notifications : le téléphone réveille l'appli quand il veut (Chrome sur Android, appli installée), elle vérifie puis se rendort
+self.addEventListener('periodicsync',e=>{if(e.tag==='notifs')e.waitUntil(NOTIFS.verifier(self.registration))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const u=new URL('./#'+(e.notification.data?.h||'accueil'),self.registration.scope).href;
+  e.waitUntil((async()=>{const [c]=await self.clients.matchAll({type:'window'});
+    if(c)try{await c.focus();await c.navigate(u);return}catch{}
+    await self.clients.openWindow(u)})())});

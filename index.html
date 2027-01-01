@@ -131,6 +131,12 @@
   <h1 id="salut">Mon compte</h1>
   <p id="dit-compte" role="status" tabindex="-1"></p>
   <div class="infos"><p>Cet espace reste sur cet appareil.</p>Pas de mot de passe, rien n’est envoyé à la mairie. Toute personne qui utilise cet appareil peut le lire. Il disparaît si vous videz les données du navigateur.</div>
+  <section id="v-notifs" aria-labelledby="n-titre"><h2 id="n-titre">Mes notifications</h2><p class="pt" id="n-etat"></p>
+  <label class="choix"><input type="checkbox" id="n-mairie"><span>Alertes de la mairie<small>Info flash de la ville, vigilance météo orange ou rouge en Isère</small></span></label>
+  <p class="pt">En cas de danger, ne comptez pas sur cette appli : une alerte peut arriver en retard. Suivez les consignes officielles.</p>
+  <h3>Agenda</h3><p class="pt">Un message quand un rendez-vous ou un film est ajouté, et un rappel la veille du rendez-vous.</p><div class="puces" id="n-themes" role="group" aria-label="Thèmes de l’agenda"></div>
+  <h3>Bons plans des commerçants</h3><p class="pt">Démonstration, commerces fictifs. Pour essayer, publiez une promotion dans l’<a href="#commercant">espace commerçant</a>.</p><div class="puces" id="n-bons" role="group" aria-label="Commerces"></div>
+  <p id="n-dit" role="status"></p><button type="button" class="btn" id="n-essai" hidden>Recevoir une notification d’essai</button></section>
   <h2>Mes favoris</h2><ul class="liste favs" id="favs"></ul>
   <h2>Mes signalements</h2><div id="sigs"></div>
   <h2>Mes comptes en ligne</h2><p class="pt">Ces services ont chacun leur propre connexion, en dehors de l’appli.</p><ul class="liste" id="enligne"></ul>
@@ -140,7 +146,7 @@
     <label for="ad">Adresse (facultatif)</label><input id="ad" maxlength="120" autocomplete="street-address" aria-describedby="ad-aide"><p class="pt" id="ad-aide">Pour remplir plus vite le lieu d’un signalement.</p>
     <button class="btn plein">Enregistrer</button>
   </form>
-  <h2>Effacer mon espace</h2><p class="pt">Prénom, adresse, favoris, signalements et brouillon, ainsi que la démonstration « Mes commerçants ».</p>
+  <h2>Effacer mon espace</h2><p class="pt">Prénom, adresse, favoris, signalements et brouillon, choix de notifications, ainsi que la démonstration « Mes commerçants ».</p>
   <button type="button" class="btn" id="efface">Tout effacer</button>
   <div class="acts" id="sur" hidden><button type="button" class="btn danger" id="oui">Oui, tout effacer</button><button type="button" class="btn" id="non">Annuler</button></div>
 </div></section>
@@ -149,6 +155,7 @@
 <dialog id="m-fen" aria-labelledby="m-titre"><div class="m-tete"><h2 id="m-titre">Météo à Voreppe</h2><button type="button" class="btn" id="m-ferme">Fermer</button></div><div id="m-corps"></div>
 <h3 id="m-pays">Le paysage de l’accueil</h3><p class="pt">Il suit le temps qu’il fait à Voreppe. Touchez un temps pour voir ce que ça donne.</p><div class="puces" id="m-temps" role="group" aria-labelledby="m-pays"></div>
 <p class="pt">Prévisions : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Vigilance : Météo-France, via <a href="https://meteoalarm.org/" target="_blank" rel="noopener">MeteoAlarm</a>. Un délai est possible : en cas de danger, seul le site officiel fait foi.</p></dialog>
+<script src="notifs.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
