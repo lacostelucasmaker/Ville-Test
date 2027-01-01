@@ -1,7 +1,8 @@
-# Ville-Test
+# Ma Place Voreppe
 
 Prototype non officiel d'application pour la ville de Voreppe. Ce n'est pas un service de la mairie.
 
+- Nom de l'appli : « Ma Place » suivi de la commune. Il se règle à un seul endroit, `name` dans `manifest.webmanifest`. L'accueil, les titres et l'icône installée le reprennent. Le reste de l'appli (contenus, carte, météo) reste propre à Voreppe.
 - Site statique publié par GitHub Pages : https://lacostelucasmaker.github.io/Ville-Test/
 - Infos relevées sur [voreppe.fr](https://www.voreppe.fr), à la date affichée en haut de l'appli. Relevé automatique chaque matin vers 5 h ou 6 h par `.github/workflows/contenu.yml`, second essai plus tard si le premier échoue. Le résultat va dans la branche `contenu`, que l'appli lit. Au moindre doute (site injoignable, pages perdues), rien n'est publié : le relevé de la veille reste, l'exécution passe en rouge dans l'onglet Actions et l'appli affiche « mise à jour en retard » au bout de deux jours.
 - `contenu.json`, à la racine, sert de secours et de référence pour les portables : un numéro 06 ou 07 absent de ce fichier n'est pas repris, l'appli renvoie à voreppe.fr. Thèmes, pages ignorées et numéros utiles : `.github/robot/reglages.json`.

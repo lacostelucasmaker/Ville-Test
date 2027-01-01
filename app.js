@@ -1,6 +1,9 @@
 {
 const $=i=>document.getElementById(i),VILLE='https://www.voreppe.fr',CONTACT=VILLE+'/nous-contacter';
 const CARTE='https://claude.ai/artifact/8JVaSx62yjMNAZWNJaSYCr';
+// Nom de l'appli : « Ma Place » suivi de la commune. Il se règle à un seul endroit, "name" dans manifest.webmanifest.
+let NOM='Ma Place',ecran='';const majTitre=()=>{document.title=(ecran?ecran+' | ':'')+NOM+', prototype'};
+fetch('manifest.webmanifest').then(r=>{if(!r.ok)throw 0;return r.json()}).then(m=>{NOM=m.name;$('commune').textContent=NOM.replace(/^Ma Place\s*/,'');majTitre()}).catch(()=>{});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const {sans,paris,jour,genre,finF,actif}=NOTIFS; // notifs.js, partagé avec l'arrière-plan
 const ico=p=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
@@ -99,7 +102,7 @@ function va(){lu[ici]=$('contenu').scrollTop;const avant=ici;ici=location.hash;
   if(v==='signaler')$('mon-ad').hidden=!moi().ad;
   $('retour').hash=h.startsWith('c-')?'commerces':'services';
   if(v==='page')page(h,avant);
-  document.title=(v==='page'?$('page').querySelector('h1')?.textContent||'Page':v==='compte'?'Mon compte':VUES[v]||AUTRES[v])+' | Appli Voreppe, prototype';
+  ecran=v==='page'?$('page').querySelector('h1')?.textContent||'Page':v==='compte'?'Mon compte':VUES[v]||AUTRES[v];majTitre();
   if(DANS[h]&&$(h))$(h).scrollIntoView();else if(ouvrir!==null&&$('s'+ouvrir)){$('s'+ouvrir).open=true;$('s'+ouvrir).scrollIntoView()}else $('contenu').scrollTop=retour?lu[ici]||0:0;
   ouvrir=null;retour=false}
 let retour=false;addEventListener('popstate',()=>{retour=!clic;clic=false});let clic=false;
@@ -372,7 +375,7 @@ $('v-notifs').onchange=async e=>{const x=e.target,k=x.dataset,on=x.checked,dit=t
   if(!ok){x.checked=!on;return dit(PLEIN)}
   dit(on?'C’est noté. Décochez pour ne plus rien recevoir.':'C’est noté. Vous ne recevrez plus ces notifications.');
   await ranger();etatN();if(on&&!k.bon)verifN(true)};
-$('n-essai').onclick=async()=>{const g=await regN();try{if(!g)throw 0;await NOTIFS.montre(g,{tag:'essai',t:'Notification d’essai',x:'Les notifications de l’appli Voreppe fonctionnent sur ce téléphone.',h:'compte',fort:true});$('n-dit').textContent='Notification envoyée. Regardez en haut de votre écran.'}catch{$('n-dit').textContent='Envoi impossible. Fermez puis rouvrez l’appli, et recommencez.'}};
+$('n-essai').onclick=async()=>{const g=await regN();try{if(!g)throw 0;await NOTIFS.montre(g,{tag:'essai',t:'Notification d’essai',x:`Les notifications de ${NOM} fonctionnent sur ce téléphone.`,h:'compte',fort:true});$('n-dit').textContent='Notification envoyée. Regardez en haut de votre écran.'}catch{$('n-dit').textContent='Envoi impossible. Fermez puis rouvrez l’appli, et recommencez.'}};
 ranger().then(()=>verifN());document.addEventListener('visibilitychange',()=>{if(!document.hidden){verifN();if(!$('v-compte').hidden)ranger().then(etatN)}});
 
 // QR code version 2, correction M, masque 0 : 26 caractères au plus. Assez pour un numéro de carte.
