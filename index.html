@@ -13,6 +13,37 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- Intro animée, une fois par jour au plus : voir « Intro » dans style.css. Aperçu : ajouter ?apercu=intro à l'adresse. -->
+<div id="intro" aria-hidden="true"><div class="scene">
+<svg class="i-etoiles" viewBox="0 0 512 512"><path d="M-37 -366h0M108 146h0M-602 -446h0M981 28h0M-508 -146h0M493 -461h0M1163 -1h0M-261 -482h0M-524 -76h0M156 -449h0M-208 -428h0M428 -86h0M-579 59h0M-447 -292h0M591 122h0M493 -457h0M481 79h0M112 -470h0M-248 -473h0M440 -384h0M-107 -91h0M-405 33h0M-459 64h0M-69 53h0M971 -335h0M-489 75h0M469 134h0M-316 -139h0M-501 40h0M758 -456h0M455 -459h0M567 -310h0M316 24h0M175 -199h0M253 79h0M1191 -56h0M40 -214h0M-192 -336h0M731 -271h0M-533 68h0M-86 17h0M313 -169h0M793 -61h0M-111 103h0M-551 -400h0M348 -92h0M-363 -170h0M-389 -20h0M163 -480h0M668 -441h0M865 51h0M473 -199h0M-4 -162h0M517 -12h0M487 -53h0M-560 -425h0M-148 -35h0M727 -454h0M-576 -203h0M625 71h0M695 -64h0M-118 -125h0M1116 -165h0M-654 -48h0M27 -348h0M551 -401h0M311 -460h0M-254 -226h0M-436 -267h0M114 -120h0"/><path class="b" d="M1177 -12h0M-535 -350h0M219 -109h0M425 -236h0M1109 -380h0M977 -80h0M1069 43h0M-130 -95h0M34 -131h0M-228 -366h0M-531 -340h0M-391 -283h0M648 -282h0M-676 -24h0M1002 83h0M-327 -251h0M-123 -516h0M-402 -91h0M394 -142h0M548 59h0M-48 -392h0M714 7h0M564 150h0M684 -465h0M235 52h0M103 -113h0M117 -117h0M-488 -27h0"/></svg>
+<svg class="i-aube" viewBox="0 0 512 512"><defs><linearGradient id="i-ciel" gradientUnits="userSpaceOnUse" x1="0" y1="-420" x2="0" y2="400"><stop offset="0" stop-color="#0F4552"/><stop offset=".55" stop-color="#17707E"/><stop offset="1" stop-color="#4FB0B4"/></linearGradient><radialGradient id="i-lueur"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".95"/><stop offset=".45" stop-color="#FFC46B" stop-opacity=".45"/><stop offset="1" stop-color="#FFC46B" stop-opacity="0"/></radialGradient></defs><path id="i-fond" fill="url(#i-ciel)" d="M-3000-3000H3500V3000H-3000Z"/></svg>
+<svg class="i-soleil" viewBox="0 0 512 512"><circle id="i-sol" cx="256" cy="250" r="330" fill="url(#i-lueur)"/></svg>
+<svg class="i-m1" viewBox="0 0 512 512"><path id="i-p1" fill="#1F7C88" d="M-3000 600V300L-1150 300-980 190-860 250-700 120-560 215-430 130-300 220-170 90-40 190 60 110 170 205 300 70 400 150 480 105 610 215 740 100 860 190 1010 130 1180 250 1400 300H3500V600Z"/></svg>
+<svg class="i-m2" viewBox="0 0 512 512"><path id="i-p2" fill="#135F6B" d="M-3000 600V350H-900Q-700 260-480 312T-60 270 250 330 560 285 900 320 1400 350H3500V600Z"/></svg>
+<svg class="i-terre" viewBox="0 0 512 512"><path id="i-p3" fill="#0E2A33" d="M-3000 3000V420H-900Q-300 384 256 384T1400 420H3500V3000Z"/></svg>
+<svg class="i-mg" viewBox="0 0 512 512"><g id="i-g"><path d="M112 274 L172 212 L232 274 V384 H112Z" fill="#7FD0DD" stroke="#7FD0DD" stroke-width="20" stroke-linejoin="round"/></g></svg><svg class="i-md" viewBox="0 0 512 512"><g id="i-d"><path d="M280 294 L340 232 L400 294 V384 H280Z" fill="#F08A3C" stroke="#F08A3C" stroke-width="20" stroke-linejoin="round"/></g></svg><svg class="i-mc" viewBox="0 0 512 512"><g id="i-c"><path d="M182 208 L256 130 L330 208 V384 H182Z" fill="#fff" stroke="#fff" stroke-width="20" stroke-linejoin="round"/><path fill="#DCE9EA" d="M232 394V318a24 24 0 0 1 48 0V394Z"/></g></svg>
+<svg class="i-lum" viewBox="0 0 512 512"><linearGradient id="i-sol-lum" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD23F" stop-opacity=".55"/><stop offset="1" stop-color="#FFD23F" stop-opacity="0"/></linearGradient><path fill="url(#i-sol-lum)" d="M232 394H280L330 440H182Z"/><path fill="#FFD23F" d="M232 394V318a24 24 0 0 1 48 0V394Z"/></svg>
+<svg class="i-eclat" viewBox="0 0 512 512"><g stroke="#FFD23F" stroke-width="7" stroke-linecap="round"><path transform="rotate(0 256 345)" d="M256 299v-20"/><path transform="rotate(30 256 345)" d="M256 299v-34"/><path transform="rotate(60 256 345)" d="M256 299v-20"/><path transform="rotate(90 256 345)" d="M256 299v-34"/><path transform="rotate(120 256 345)" d="M256 299v-20"/><path transform="rotate(150 256 345)" d="M256 299v-34"/><path transform="rotate(180 256 345)" d="M256 299v-20"/><path transform="rotate(210 256 345)" d="M256 299v-34"/><path transform="rotate(240 256 345)" d="M256 299v-20"/><path transform="rotate(270 256 345)" d="M256 299v-34"/><path transform="rotate(300 256 345)" d="M256 299v-20"/><path transform="rotate(330 256 345)" d="M256 299v-34"/></g></svg>
+<svg class="i-file" viewBox="0 0 512 512"><path fill="url(#i-trainee)" d="M256 345 L392 41 L400 45Z"/><defs><linearGradient id="i-trainee" gradientUnits="userSpaceOnUse" x1="256" y1="345" x2="396" y2="43"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#FFE08A" stop-opacity="0"/></linearGradient></defs><circle cx="256" cy="345" r="9" fill="#FFF3C9"/></svg>
+<p class="i-nom"><span class="i-l"><b>Ma</b> <b>Place</b></span><span class="i-l"><b id="i-commune"></b></span></p>
+<div class="i-zoom"><svg viewBox="0 0 512 512"><defs><clipPath id="i-trou"><path clip-rule="evenodd" d="M-3000-3000H3500V3000H-3000ZM232 394V318a24 24 0 0 1 48 0V394Z"/></clipPath></defs><g clip-path="url(#i-trou)"><use href="#i-fond"/><use href="#i-sol"/><use href="#i-p1"/><use href="#i-p2"/><use href="#i-p3"/><use href="#i-g"/><use href="#i-d"/><use href="#i-c"/></g></svg><svg class="i-battant" viewBox="0 0 512 512"><path fill="#FFD23F" d="M232 394V318a24 24 0 0 1 48 0V394Z"/><circle cx="270" cy="356" r="3.500" fill="#B87400"/></svg></div>
+</div></div>
+<script>
+// Joue l'intro. Un appui ou une touche la passe. Écrit ici, et non dans app.js, pour démarrer dès la première image.
+function intro(){const R=document.documentElement,E=document.getElementById('intro'),q=s=>E.querySelector(s);let t=0;
+  const fin=()=>{clearTimeout(t);R.classList.remove('intro','attend','sort','passe');E.onanimationend=E.onpointerdown=E.onclick=null;removeEventListener('keydown',passe,true)};
+  const sort=()=>{const r=q('.scene').getBoundingClientRect(),u=r.width/512;
+    E.style.setProperty('--k',Math.ceil(Math.max(innerWidth/(40*u),innerHeight/(60*u))*1.15));R.classList.add('sort');R.classList.remove('attend')};
+  const passe=e=>{if(e.type==='keydown'&&/^(Shift|Control|Alt|Meta)$/.test(e.key))return;R.classList.add('passe');R.classList.remove('attend');clearTimeout(t);t=setTimeout(fin,220)};
+  fin();void E.offsetWidth;R.classList.add('intro','attend');
+  E.onclick=passe;addEventListener('keydown',passe,true);
+  E.onanimationend=e=>{if(e.animationName==='i-duree')sort();else if(e.animationName==='i-entre')fin()};
+  t=setTimeout(fin,6000)}
+// À l'ouverture seulement : ni sur un rechargement, ni depuis une notification ou un lien précis, ni si les animations sont réduites ou coupées.
+try{const j=new Date().toDateString(),force=new URLSearchParams(location.search).get('apercu')==='intro',calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(!calme&&!document.hidden&&(force||!location.hash&&performance.getEntriesByType('navigation')[0]?.type==='navigate'&&localStorage.getItem('voreppe-fige')!=='1'&&localStorage.getItem('voreppe-intro')!==j)){
+    localStorage.setItem('voreppe-intro',j);intro()}}catch{}
+</script>
 <a class="saut" href="#contenu">Aller au contenu</a>
 <header class="barre"><p class="proto">Prototype non officiel. Infos relevées sur voreppe.fr le <span id="releve">31 décembre 2026</span>.</p><a id="lien-compte" href="#compte" aria-label="Mon compte" title="Mon compte"></a></header>
 <nav id="nav" aria-label="Navigation principale"></nav>
@@ -75,6 +106,7 @@
       <div><h2>Prochains rendez-vous</h2><ul class="dates" id="proch"></ul><a class="suite" href="#agenda">Tout l’agenda</a><h2>Prochaines séances au Cap</h2><ul class="seances" id="cine0"></ul><a class="suite" href="#cine">Toutes les séances</a></div>
     </div>
     <div id="install" class="bande" hidden></div>
+    <button type="button" class="revoir" id="revoir">Revoir l’intro</button>
   </div>
 </section>
 

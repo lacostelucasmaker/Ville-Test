@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),VILLE='https://www.voreppe.fr',CONTACT=VIL
 const CARTE='https://claude.ai/artifact/8JVaSx62yjMNAZWNJaSYCr';
 // Nom de l'appli : « Ma Place » suivi de la commune. Il se règle à un seul endroit, "name" dans manifest.webmanifest.
 let NOM='Ma Place',ecran='';const majTitre=()=>{document.title=(ecran?ecran+' | ':'')+NOM+', prototype'};
-fetch('manifest.webmanifest').then(r=>{if(!r.ok)throw 0;return r.json()}).then(m=>{NOM=m.name;$('commune').textContent=NOM.replace(/^Ma Place\s*/,'');majTitre()}).catch(()=>{});
+fetch('manifest.webmanifest').then(r=>{if(!r.ok)throw 0;return r.json()}).then(m=>{NOM=m.name;$('commune').textContent=$('i-commune').textContent=NOM.replace(/^Ma Place\s*/,'');majTitre()}).catch(()=>{});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const {sans,paris,jour,genre,finF,actif}=NOTIFS; // notifs.js, partagé avec l'arrière-plan
 const ico=p=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
@@ -22,6 +22,8 @@ $('rapides').innerHTML=[['signaler','signaler','Signaler un problème'],['numero
 let fige=false;try{fige=localStorage.getItem('voreppe-fige')==='1'}catch{}
 const majP=()=>{document.body.classList.toggle('fige',fige);$('pause').setAttribute('aria-pressed',fige);$('pause').innerHTML=ico(fige?'<path d="M8 5l11 7-11 7z"/>':'<path d="M8 5v14M16 5v14"/>')};majP();
 $('pause').onclick=()=>{fige=!fige;majP();try{localStorage.setItem('voreppe-fige',fige?1:0)}catch{}};
+
+$('revoir').onclick=()=>{$('contenu').scrollTop=0;intro()};
 
 // Hors écran, le paysage s'arrête pour économiser la batterie
 const vue=new IntersectionObserver(([e])=>document.body.classList.toggle('cache',!e.isIntersecting));vue.observe(document.querySelector('.hero'));
