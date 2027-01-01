@@ -202,11 +202,11 @@ function demarre(d){D=d;const auj=paris().iso;
 
 // Info flash : lue dans info-flash.txt, modifiable à la main. Sans titre, sans date de fin lisible ou une fois la date passée, rien ne s'affiche.
 let infoF=null;
-function flash(){const f=infoF||{},k=finF(f),B=$('flash'),on=actif(f)&&!doublon(f);
+function flash(){const f=infoF||{},k=finF(f),B=$('flash'),on=actif(f);
   if(f.titre&&!k)console.warn('Info flash masquée : date de fin illisible');
   const al=sans(f.type)==='alerte',t=on?`${ico(al?I.signaler:I.alerte)}<div><small>Info flash</small><h2>${esc(f.titre)}</h2>${f.texte?`<p>${esc(f.texte)}</p>`:''}${/^https?:\/\//i.test(f.lien||'')?`<a href="${esc(f.lien)}" ${ext}>En savoir plus</a>`:''}${f.source?`<small class="src">Source : ${esc(f.source)}</small>`:''}</div>`:'';
   B.classList.toggle('al',al);B.hidden=!on;if(B.dataset.t!==t){B.dataset.t=t;B.innerHTML=t}}
-const lireF=()=>fetch('info-flash.txt',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{infoF=NOTIFS.litF(t);flash()}).catch(()=>{});
+const lireF=()=>fetch('info-flash.txt',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{infoF=NOTIFS.litF(t)}).catch(()=>{infoF??={}}).then(()=>meteo());
 lireF();setInterval(flash,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lireF()});
 
 // Météo : prévisions Open-Meteo, vigilance officielle relevée par le robot du dépôt (.github/workflows/vigilance.yml).
@@ -226,13 +226,13 @@ const deg=x=>typeof x==='number'?`${Math.round(x)||0}°`.replace('-','−'):'?',
 const quand=d=>{const {iso,m}=paris(new Date(d)),a=paris().iso,h=`${m/60|0}h${m%60?String(m%60).padStart(2,0):''}`;return`${iso===a?'aujourd’hui':iso===jour(a,1)?'demain':iso===jour(a,-1)?'hier':fmt(iso,{weekday:'long',day:'numeric',month:'long'})} à ${h}`};
 const alertes=()=>(MT.v?.alertes||[]).filter(a=>NIV[a.niveau]&&Date.parse(a.fin)>Date.now()).sort((a,b)=>b.niveau-a.niveau||Date.parse(a.debut)-Date.parse(b.debut)||(a.phenomene==='Avalanches')-(b.phenomene==='Avalanches'));
 const vFrais=()=>Date.now()-Date.parse(MT.v?.lu)<FRAIS;
-const doublon=f=>NOTIFS.doublon(f,alertes(),vFrais());
 // Le flux donne des journées, pas l'heure exacte du début : on n'affiche donc que les jours
 const jourV=d=>{const a=paris().iso;return d===a?'aujourd’hui':d===jour(a,1)?'demain':fmt(d,{weekday:'long',day:'numeric',month:'long'})};
 const periode=a=>{const t=paris().iso,d=paris(new Date(a.debut)).iso,f=paris(new Date(Date.parse(a.fin)-1)).iso,x=d<t?t:d,y=jourV(x);return y[0].toUpperCase()+y.slice(1)+(f>x?` et jusqu’à ${jourV(f)} inclus`:'')};
 function meteo(){const A=alertes(),p=MT.p,h=p?.hourly,vu=`Relevé ${quand(MT.v?.lu||0)}`,ok=vFrais();
   // Bandeau : la vigilance avalanches jaune concerne la montagne, elle reste dans la fenêtre météo
-  const B=$('vigi'),b=A.filter(a=>a.niveau>2||a.phenomene!=='Avalanches'),n=b[0]?.niveau,q=b.filter(a=>a.niveau===n&&a.debut===b[0].debut);
+  // Une info flash « Vigilance... » en cours remplace le bandeau, sauf si la vigilance officielle est à un niveau plus grave
+  const B=$('vigi'),nf=!infoF?9:actif(infoF)?NOTIFS.nivF(infoF):0,b=A.filter(a=>a.niveau>nf).filter(a=>a.niveau>2||a.phenomene!=='Avalanches'),n=b[0]?.niveau,q=b.filter(a=>a.niveau===n&&a.debut===b[0].debut);
   const t=n?`${ico(I.signaler)}<span><b>Vigilance ${NIV[n]} en Isère : ${esc([...new Set(q.map(a=>a.phenomene.toLowerCase()))].join(', '))}</b><small>${esc(periode(q[0]))}. ${ok?vu:'À vérifier, r'+vu.slice(1)}.</small></span>`:'';
   B.hidden=!n;B.className='vigi n'+(n||'');if(B.dataset.t!==t){B.dataset.t=t;B.innerHTML=t}
   flash();
@@ -245,7 +245,6 @@ function meteo(){const A=alertes(),p=MT.p,h=p?.hourly,vu=`Relevé ${quand(MT.v?.
   if(!MT.v)o+='<p>La vigilance n’a pas pu être lue. Consultez le site officiel.</p>';
   else{if(!ok)o+=`<p><b>À vérifier : dernier relevé ${esc(quand(MT.v.lu))}.</b></p>`;
     o+=A.length?`<ul class="vigis">${[...new Set(A.map(a=>a.niveau+periode(a)))].map(k=>{const g=A.filter(a=>a.niveau+periode(a)===k),t=[...new Set(g.map(a=>a.phenomene.toLowerCase()))].join(', ');return`<li class="n${g[0].niveau}"><b>${esc(periode(g[0]))} : vigilance ${NIV[g[0].niveau]}</b><span>${esc(t[0].toUpperCase()+t.slice(1))}</span></li>`}).join('')}</ul>`:ok?'<p>Aucune vigilance jaune, orange ou rouge.</p>':'';
-    if(infoF&&actif(infoF)&&doublon(infoF))o+=`<p><b>Info de la mairie :</b> ${esc([infoF.titre,infoF.texte].filter(Boolean).join('. '))}</p>`;
     if(ok)o+=`<p class="pt">${esc(vu)}. Heures précises sur le site officiel.</p>`}
   o+=`<a class="btn" href="${OFFI}" ${ext}>Voir la vigilance Météo-France</a>`;
   const {iso,m}=paris(),heure=`${iso}T${String(m/60|0).padStart(2,0)}:00`,D0=p?.daily,di=D0?D0.time.indexOf(iso):-1;
