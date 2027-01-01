@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i),VILLE='https://www.voreppe.fr',CONTACT=VILLE+'/nous-contacter';
 const CARTE='https://claude.ai/artifact/8JVaSx62yjMNAZWNJaSYCr';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const sans=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const {sans,paris,jour,genre,finF,actif}=NOTIFS; // notifs.js, partagé avec l'arrière-plan
 const ico=p=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const ext='target="_blank" rel="noopener"',tel=t=>'tel:'+t.replace(/[\s.]/g,'');
 const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
@@ -47,8 +47,6 @@ function voeux(){clearTimeout(minV);const t=Date.now(),on=apercuV||t>=VOEUX[0]&&
 voeux();document.addEventListener('visibilitychange',()=>{if(!document.hidden)voeux()});
 
 // Heure et date de Paris, jours fériés compris
-const paris=(d=new Date())=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));return{iso:`${p.year}-${p.month}-${p.day}`,m:+p.hour*60+ +p.minute}};
-const jour=(iso,k=0)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+k);return d.toISOString().slice(0,10)};
 const sem=iso=>(new Date(iso+'T12:00:00Z').getUTCDay()+6)%7;
 const fmt=(iso,o)=>new Date(iso+'T12:00:00Z').toLocaleDateString('fr-FR',{timeZone:'UTC',...o});
 function ferie(iso){const y=+iso.slice(0,4),a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,l=(32+2*(b%4)+2*(c/4|0)-h-c%4)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114,
@@ -111,23 +109,22 @@ addEventListener('hashchange',()=>{pile+=retour?-1:1;va();if(!retour&&!DANS[loca
 
 const rang=(h,t,s,x='')=>`<li><a href="#${h}"${x}><span>${esc(t)}${s?`<small>${esc(s)}</small>`:''}</span></a></li>`;
 const long=d=>fmt(d,{day:'numeric',month:'long',year:'numeric'}),jl=d=>fmt(d,{weekday:'long',day:'numeric',month:'long'});
-// Icône d'un événement : déduite du titre, puis de la catégorie, puis du lieu. Le premier motif trouvé gagne, sinon icône neutre.
-const GENRES=[
-  ['cine','Cinéma',/\bcine|\bfilms?\b|avant-premiere|projection/,I.film],
-  ['musique','Musique',/concert|musi(que|cal|cien)|gospel|chora(le|ux)|\bchant|orchestre|\bjazz|\brock\b|recital|piano|festival stravinsky/,'<path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>'],
-  ['ceremonie','Vie municipale',/ceremonie|\bvoeux\b|commemorat|armistice|conseil municipal|reunion publique|inauguration|elections?\b|citoyen/,'<path d="M3 9.500 12 4l9 5.500zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>'],
-  ['creatif','Loisirs créatifs',/coutur|creatif|tricot|patchwork|broderie|poterie|\bdessin|peinture|bricolage/,'<circle cx="6" cy="6" r="2.500"/><circle cx="6" cy="18" r="2.500"/><path d="M8 7.500 20 18M8 16.500 20 6"/>'],
-  ['marche','Marché et brocante',/\bmarches? (de|du|aux|d.|artisan|noel|producteur|hebdo|nocturne)|^marche$|brocante|vide[- ]?(grenier|dressing)|\bpuces\b|braderie|\bbourse aux/,'<path d="M5 8h14l1 13H4zM9 11V7a3 3 0 0 1 6 0v4"/>'],
-  ['cafe','Café et repas',/\bcafes?\b|\brepas\b|\bbanquet|degustation|petit[- ]dejeuner|\bgouter|barbecue|\bbuvette/,'<path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3"/>'],
-  ['nature','Nature et balade',/\bnature\b|randonnee|balade|jardin|\bforet|compost|\bplantes?\b|environnement|biodiversite/,'<path d="M5 19C4 9 10 4 20 4c0 10-5 16-14 14M4 21c2-6 6-9 11-12"/>'],
-  ['sport','Sport',/\bsport|\bmatch|tournoi|\bcourse\b|\btrail\b|\bfoot|rugby|\bjudo|\btennis|\bvelo\b|cyclo|natation|\bgym|\byoga|petanque/,'<circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.500 4.500h-5L8 11zM12 3v5M20.500 9.500 16 11M17.500 19l-3-3.500M6.500 19l3-3.500M3.500 9.500 8 11"/>'],
-  ['livre','Lecture',/lecture|\blivres?\b|\bcontes?\b|mediatheque|bibliotheque|dedicace|\bauteur|litterair|\bpoesie/,'<path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/>'],
-  ['sante','Santé et solidarité',/\bsante\b|don du sang|solidari|telethon|octobre rose|prevention|depistage/,'<path d="M12 20S3.500 15 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 6-8.500 11-8.500 11z"/>'],
-  ['scene','Spectacle et culture',/spectacle|theatre|\bdanse|\bcirque|humour|exposition|\bexpo\b|vernissage|culturel/,'<path d="M5 4c4.500 1.500 9.500 1.500 14 0v8c0 5-3 8-7 9-4-1-7-4-7-9zM8.500 9.500h2M13.500 9.500h2M8.500 14c2 2 5 2 7 0"/>'],
-  ['fete','Fête',/\bfetes?\b|carnaval|feu d.artifice|\bbal\b|guinguette|\bnoel\b|halloween|kermesse/,'<path d="M4 20 9 8l7 7zM14 4v3M20 10h-3M19 5l-3 3M9.500 3.500v.1M20.500 14.500v.1"/>'],
-  ['gens','Rencontre',/rencontre|\bhabitants\b|\bjeux\b|\bseniors?\b|rosa parks/,I.gens]];
-function genre(e){for(const x of [e.t,e.c,e.l]){const s=sans(x).replace(/œ/g,'oe').replace(/[’]/g,"'"),t=s&&GENRES.find(t=>t[2].test(s));if(t)return t}return['autre','Événement',,I.agenda]}
-const imageE=e=>{const [k,n,,p]=genre(e);return`<span class="genre g-${k}" role="img" aria-label="${n}" title="${n}">${ico(p)}</span>`};
+// Icône de chaque type d'événement. Le type est déduit dans notifs.js, sinon icône neutre.
+const ICONES={autre:I.agenda,
+  cine:I.film,
+  musique:'<path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>',
+  ceremonie:'<path d="M3 9.500 12 4l9 5.500zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>',
+  creatif:'<circle cx="6" cy="6" r="2.500"/><circle cx="6" cy="18" r="2.500"/><path d="M8 7.500 20 18M8 16.500 20 6"/>',
+  marche:'<path d="M5 8h14l1 13H4zM9 11V7a3 3 0 0 1 6 0v4"/>',
+  cafe:'<path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3"/>',
+  nature:'<path d="M5 19C4 9 10 4 20 4c0 10-5 16-14 14M4 21c2-6 6-9 11-12"/>',
+  sport:'<circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.500 4.500h-5L8 11zM12 3v5M20.500 9.500 16 11M17.500 19l-3-3.500M6.500 19l3-3.500M3.500 9.500 8 11"/>',
+  livre:'<path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/>',
+  sante:'<path d="M12 20S3.500 15 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 6-8.500 11-8.500 11z"/>',
+  scene:'<path d="M5 4c4.500 1.500 9.500 1.500 14 0v8c0 5-3 8-7 9-4-1-7-4-7-9zM8.500 9.500h2M13.500 9.500h2M8.500 14c2 2 5 2 7 0"/>',
+  fete:'<path d="M4 20 9 8l7 7zM14 4v3M20 10h-3M19 5l-3 3M9.500 3.500v.1M20.500 14.500v.1"/>',
+  gens:I.gens};
+const imageE=e=>{const [k,n]=genre(e);return`<span class="genre g-${k}" role="img" aria-label="${n}" title="${n}">${ico(ICONES[k])}</span>`};
 function dates(L){return L.map(e=>`<li><a href="#${e.id}"><time datetime="${esc(e.d)}">${fmt(e.d,{weekday:'short'})}<strong>${+e.d.slice(8)}</strong>${fmt(e.d,{month:'short'})}</time><div><b>${esc(e.t)}</b><span>${e.f?`Jusqu’au ${fmt(e.f,{day:'numeric',month:'long'})}, `:''}${esc([e.h,e.l].filter(Boolean).join(', '))}</span></div>${imageE(e)}</a></li>`).join('')}
 const avenir=()=>{const {iso,m}=paris(),L=[];for(const f of D.films)for(const [d,h,v] of f.seances)if(d>iso||d===iso&&mn(h.replace('h',':'))>=m)L.push({d,h,v,f});return L.sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h))};
 const seances=(L,jour)=>L.map(s=>`<li><a href="#${s.f.id}"><time>${esc(hh(s.h.replace('h',':')))}</time><span>${esc(jour===2?jl(s.d):s.f.t)}<small>${jour===1?jl(s.d)+(s.v?', ':''):''}${esc(s.v)}</small></span></a></li>`).join('');
@@ -202,13 +199,11 @@ function demarre(d){D=d;const auj=paris().iso;
 
 // Info flash : lue dans info-flash.txt, modifiable à la main. Sans titre, sans date de fin lisible ou une fois la date passée, rien ne s'affiche.
 let infoF=null;
-const finF=f=>/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(?:à\s*)?(\d{1,2})\s*[h:]\s*(\d{2})?)?$/i.exec(f.fin||'');
-function actif(f){const k=finF(f),{iso,m}=paris(),j=k&&`${k[3]}-${k[2].padStart(2,0)}-${k[1].padStart(2,0)}`;return!!(f.titre&&k&&(iso<j||iso===j&&(!k[4]||m<k[4]*60+ +(k[5]||0))))}
 function flash(){const f=infoF||{},k=finF(f),B=$('flash'),on=actif(f)&&!doublon(f);
   if(f.titre&&!k)console.warn('Info flash masquée : date de fin illisible');
   const al=sans(f.type)==='alerte',t=on?`${ico(al?I.signaler:I.alerte)}<div><small>Info flash</small><h2>${esc(f.titre)}</h2>${f.texte?`<p>${esc(f.texte)}</p>`:''}${/^https?:\/\//i.test(f.lien||'')?`<a href="${esc(f.lien)}" ${ext}>En savoir plus</a>`:''}${f.source?`<small class="src">Source : ${esc(f.source)}</small>`:''}</div>`:'';
   B.classList.toggle('al',al);B.hidden=!on;if(B.dataset.t!==t){B.dataset.t=t;B.innerHTML=t}}
-const lireF=()=>fetch('info-flash.txt',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const f={};for(const l of t.split(/\r?\n/)){const k=/^\s*(titre|texte|type|fin|lien|source)\s*:\s*(.*?)\s*$/i.exec(l);if(k)f[k[1].toLowerCase()]=k[2]}infoF=f;flash()}).catch(()=>{});
+const lireF=()=>fetch('info-flash.txt',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{infoF=NOTIFS.litF(t);flash()}).catch(()=>{});
 lireF();setInterval(flash,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lireF()});
 
 // Météo : prévisions Open-Meteo, vigilance officielle relevée par le robot du dépôt (.github/workflows/vigilance.yml).
@@ -228,9 +223,7 @@ const deg=x=>typeof x==='number'?`${Math.round(x)||0}°`.replace('-','−'):'?',
 const quand=d=>{const {iso,m}=paris(new Date(d)),a=paris().iso,h=`${m/60|0}h${m%60?String(m%60).padStart(2,0):''}`;return`${iso===a?'aujourd’hui':iso===jour(a,1)?'demain':iso===jour(a,-1)?'hier':fmt(iso,{weekday:'long',day:'numeric',month:'long'})} à ${h}`};
 const alertes=()=>(MT.v?.alertes||[]).filter(a=>NIV[a.niveau]&&Date.parse(a.fin)>Date.now()).sort((a,b)=>b.niveau-a.niveau||Date.parse(a.debut)-Date.parse(b.debut)||(a.phenomene==='Avalanches')-(b.phenomene==='Avalanches'));
 const vFrais=()=>Date.now()-Date.parse(MT.v?.lu)<FRAIS;
-// L'info flash écrite à la main s'efface seulement si la vigilance officielle, relevée depuis peu, annonce le même phénomène à un niveau au moins égal
-function doublon(f){const t=sans(f.titre),n=/rouge/.test(t)?4:/orange/.test(t)?3:/jaune/.test(t)?2:0;
-  return!!n&&/^vigilance/.test(t)&&vFrais()&&alertes().some(a=>a.niveau>=n&&sans(a.phenomene).split(/[^a-z]+/).some(w=>w.length>3&&t.includes(w)))}
+const doublon=f=>NOTIFS.doublon(f,alertes(),vFrais());
 // Le flux donne des journées, pas l'heure exacte du début : on n'affiche donc que les jours
 const jourV=d=>{const a=paris().iso;return d===a?'aujourd’hui':d===jour(a,1)?'demain':fmt(d,{weekday:'long',day:'numeric',month:'long'})};
 const periode=a=>{const t=paris().iso,d=paris(new Date(a.debut)).iso,f=paris(new Date(Date.parse(a.fin)-1)).iso,x=d<t?t:d,y=jourV(x);return y[0].toUpperCase()+y.slice(1)+(f>x?` et jusqu’à ${jourV(f)} inclus`:'')};
@@ -330,7 +323,7 @@ function compte(dit=''){const m=moi(),F=D?suivis():[];
   $('dit-compte').textContent=dit;$('nom').value=m.nom;$('ad').value=m.ad;
   $('favs').innerHTML=F.map(f=>`<li><${f.h?`a href="#${esc(f.h)}"${f.as?` data-as="${esc(f.as)}"`:''}`:'div'}>${{agenda:imageE,films:()=>imageE({c:'Cinéma'})}[PAR[f.h]?.k]?.(PAR[f.h])||''}<span>${esc(f.t)}<small>${esc(f.x)}</small></span></${f.h?'a':'div'}><button type="button" class="oter" data-oter="${esc(f.id)}" aria-label="Retirer ${esc(f.t)}">Retirer</button></li>`).join('')||'<li><p class="pt">Rien pour l’instant. Ouvrez un rendez-vous, un film, une association ou une page d’infos, puis touchez l’étoile.</p></li>';
   $('sigs').innerHTML=m.sig.map((s,i)=>`<details><summary><span>${esc(s.t)}<small>Préparé le ${esc(long(s.d))}</small></span></summary><pre>${esc(s.x)}</pre><div class="acts"><button type="button" class="btn" data-copie="${i}">Copier</button><button type="button" class="btn" data-jette="${i}">Supprimer</button></div></details>`).join('')||'<p class="pt">Aucun. Après avoir préparé un signalement, vous pourrez le garder ici.</p>';
-  $('enligne').innerHTML=D?comptes():'';$('sur').hidden=true;$('efface').hidden=false}
+  $('enligne').innerHTML=D?comptes():'';notifs();$('sur').hidden=true;$('efface').hidden=false}
 const redit=t=>{compte(t);bonjour();$('dit-compte').focus()};
 $('v-compte').addEventListener('click',async e=>{const b=e.target.closest('button,[data-as]');if(!b)return;const m=moi(),k=b.dataset;
   if(k.as)voulu=k.as;
@@ -339,8 +332,48 @@ $('v-compte').addEventListener('click',async e=>{const b=e.target.closest('butto
   else if(k.copie){try{await navigator.clipboard.writeText(m.sig[+k.copie].x);b.textContent='Copié'}catch{b.textContent='Copie impossible'}}
   else if(b.id==='efface'){b.hidden=true;$('sur').hidden=false;$('non').focus()}
   else if(b.id==='non'){$('sur').hidden=true;$('efface').hidden=false;$('efface').focus()}
-  else if(b.id==='oui'){let ok=true;try{localStorage.removeItem(CLE);localStorage.removeItem('voreppe-signal');localStorage.removeItem(CLEC);pastille()}catch{ok=false}$('sig').reset();$('photo').onchange?.();$('pret').hidden=true;$('pret').innerHTML='';redit(ok?'Votre espace est effacé de cet appareil.':PLEIN)}});
+  else if(b.id==='oui'){let ok=true;try{localStorage.removeItem(CLE);localStorage.removeItem('voreppe-signal');localStorage.removeItem(CLEC);localStorage.removeItem(CLEN);ranger();pastille()}catch{ok=false}$('sig').reset();$('photo').onchange?.();$('pret').hidden=true;$('pret').innerHTML='';redit(ok?'Votre espace est effacé de cet appareil.':PLEIN)}});
 $('infos-moi').onsubmit=e=>{e.preventDefault();const m=moi();m.nom=$('nom').value.trim();m.ad=$('ad').value.trim();redit(garder(m)?'Enregistré sur cet appareil.':PLEIN)};
+
+// Notifications : les choix vivent dans la page, une copie sert à l'arrière-plan (notifs.js). Rien n'est coché d'avance.
+const CLEN='voreppe-notifs',ORDRE=['cine','scene','musique'];
+const choixN=()=>{let c={};try{c=JSON.parse(localStorage.getItem(CLEN))||{}}catch{}return{themes:Array.isArray(c.themes)?c.themes:[],mairie:c.mairie===true}};
+const regN=()=>window.claude||!('serviceWorker' in navigator)?Promise.resolve(null):navigator.serviceWorker.getRegistration().then(r=>r&&navigator.serviceWorker.ready).catch(()=>null);
+const possible=()=>!window.claude&&'serviceWorker' in navigator&&'Notification' in window;
+// Réveil en arrière-plan : Chrome sur Android, appli installée. C'est le téléphone qui décide du moment.
+let reveil=false;
+async function ranger(){const c=choixN(),on=c.mairie||c.themes.length>0;reveil=false;if(!possible())return;
+  try{if(on)await NOTIFS.ecrit('choix',c);else await caches.delete(NOTIFS.BOITE);
+    const g=await regN();if(!g?.periodicSync)return;
+    if(!on){if((await g.periodicSync.getTags()).includes('notifs'))await g.periodicSync.unregister('notifs');return}
+    if(Notification.permission==='granted'&&(await navigator.permissions.query({name:'periodic-background-sync'})).state==='granted'){await g.periodicSync.register('notifs',{minInterval:12*36e5});reveil=true}
+  }catch(e){console.warn('Réveil en arrière-plan indisponible',e)}}
+let vuN=0;const verifN=async force=>{if(!possible()||Notification.permission!=='granted'||!force&&Date.now()-vuN<6e5)return;vuN=Date.now();try{const g=await regN();if(g)await NOTIFS.verifier(g)}catch(e){console.warn('Notifications non vérifiées',e)}};
+function etatN(){const ios=/iPhone|iPad/.test(navigator.userAgent);
+  $('n-etat').textContent=window.claude?'Dans cette version, vos choix sont gardés mais aucune notification ne part. Elles fonctionnent dans l’appli installée sur le téléphone.'
+    :!possible()?(ios?'Sur iPhone, installez d’abord l’appli : Partager, puis « Sur l’écran d’accueil ».':'Ce navigateur ne permet pas les notifications.')
+    :Notification.permission==='denied'?'Les notifications sont bloquées pour cette appli. Autorisez-les dans les réglages du téléphone ou du navigateur, puis revenez ici.'
+    :Notification.permission!=='granted'?'Votre téléphone demandera l’autorisation au premier choix.'
+    :reveil?'Notifications autorisées. Appli fermée, le téléphone vérifie de temps en temps, sans horaire garanti.'
+    :'Notifications autorisées. Pour l’instant, la vérification se fait à l’ouverture de l’appli.'+(matchMedia('(display-mode: standalone)').matches?'':' Installez l’appli pour que le téléphone puisse vérifier aussi quand elle est fermée.');
+  $('n-essai').hidden=!possible()||Notification.permission!=='granted'}
+function notifs(){const c=choixN(),m=com(),T=[...NOTIFS.GENRES].sort((a,b)=>(ORDRE.indexOf(a[0])+1||9)-(ORDRE.indexOf(b[0])+1||9)).concat([['autre','Autres rendez-vous']]);
+  $('n-mairie').checked=c.mairie;
+  $('n-themes').innerHTML=T.map(([k,n])=>`<label><input type="checkbox" data-theme="${k}"${c.themes.includes(k)?' checked':''}>${n}</label>`).join('');
+  $('n-bons').innerHTML=BOUT.map(b=>`<label><input type="checkbox" data-bon="${b.id}"${accepte(m,b.id,'promo')?' checked':''}>${esc(b.t)}</label>`).join('');
+  etatN();ranger().then(etatN)}
+$('v-notifs').onchange=async e=>{const x=e.target,k=x.dataset,on=x.checked,dit=t=>$('n-dit').textContent=t;
+  if(on&&possible()&&Notification.permission==='default')await Notification.requestPermission();
+  if(on&&possible()&&Notification.permission!=='granted'){x.checked=false;etatN();return dit('Choix non enregistré : les notifications ne sont pas autorisées.')}
+  let ok;
+  if(k.bon){const m=com();m.accord[k.bon]={...m.accord[k.bon],promo:on};ok=gardeC(m)}
+  else{const c=choixN();if(k.theme)c.themes=on?[...new Set([...c.themes,k.theme])]:c.themes.filter(t=>t!==k.theme);else c.mairie=on;
+    try{localStorage.setItem(CLEN,JSON.stringify(c));ok=true}catch{ok=false}}
+  if(!ok){x.checked=!on;return dit(PLEIN)}
+  dit(on?'C’est noté. Décochez pour ne plus rien recevoir.':'C’est noté. Vous ne recevrez plus ces notifications.');
+  await ranger();etatN();if(on&&!k.bon)verifN(true)};
+$('n-essai').onclick=async()=>{const g=await regN();try{if(!g)throw 0;await NOTIFS.montre(g,{tag:'essai',t:'Notification d’essai',x:'Les notifications de l’appli Voreppe fonctionnent sur ce téléphone.',h:'compte',fort:true});$('n-dit').textContent='Notification envoyée. Regardez en haut de votre écran.'}catch{$('n-dit').textContent='Envoi impossible. Fermez puis rouvrez l’appli, et recommencez.'}};
+ranger().then(()=>verifN());document.addEventListener('visibilitychange',()=>{if(!document.hidden){verifN();if(!$('v-compte').hidden)ranger().then(etatN)}});
 
 // QR code version 2, correction M, masque 0 : 26 caractères au plus. Assez pour un numéro de carte.
 function qr(txt){const N=25,M=[],F=[];for(let y=0;y<N;y++){M.push(Array(N).fill(0));F.push(Array(N).fill(0))}
@@ -460,8 +493,9 @@ function commercant(dit=''){const m=com(),id=m.gere,r=regle(m,id),L=m.pubs.filte
   $('gere').onchange=e=>{const m=com();m.gere=e.target.value;client=null;if(gardeC(m)){commercant();$('gere').focus()}else redit(PLEIN)};
   $('f-pub').onsubmit=e=>{e.preventDefault();const f=e.target,t=$('p-t').value.trim(),fin=$('p-fin').value,k=f.elements.k.value,m=com();
     if(!t)return faute(f,'Donnez un titre.',$('p-t'));if($('p-fin').validity.badInput||fin&&fin<paris().iso)return faute(f,'Le dernier jour doit être aujourd’hui ou plus tard.',$('p-fin'));
-    const p={id:Date.now().toString(36),c:id,k,t,x:$('p-x').value.trim(),d:paris().iso,fin},oui=accepte(m,id,k);m.pubs.unshift(p);if(oui)m.recus.unshift({...p,lu:false});
-    redit(gardeC(m)?'Publié sur votre fiche. '+(oui?'L’habitant de cet appareil a accepté : il trouve le message dans « Mes commerçants ».':'L’habitant de cet appareil n’a pas accepté ce type de message : il ne reçoit rien.'):PLEIN)};
+    const p={id:Date.now().toString(36),c:id,k,t,x:$('p-x').value.trim(),d:paris().iso,fin},oui=accepte(m,id,k);m.pubs.unshift(p);if(oui)m.recus.unshift({...p,lu:false});const ok=gardeC(m);
+    if(ok&&oui&&possible()&&Notification.permission==='granted')regN().then(g=>g&&NOTIFS.montre(g,{tag:'bon-'+p.id,t:`${boutique(id).t} : ${t}`,x:['Démonstration, commerce fictif.',p.x].filter(Boolean).join(' '),h:'commerces'})).catch(()=>{});
+    redit(ok?'Publié sur votre fiche. '+(oui?'L’habitant de cet appareil a accepté : il trouve le message dans « Mes commerçants ».':'L’habitant de cet appareil n’a pas accepté ce type de message : il ne reçoit rien.'):PLEIN)};
   const regler=(x,t)=>{const m=com();m.regles[id]={...regle(m,id),...x};redit(gardeC(m)?t:PLEIN)},cents=i=>Math.round($(i).valueAsNumber*100);
   $('f-fid').onsubmit=e=>{e.preventDefault();const f=e.target,taux=$('r-taux').valueAsNumber,min=cents('r-min'),max=cents('r-max'),haut=Math.max(0,...r.offres.map(o=>o.v));
     if(!(taux>=.5&&taux<=50))return faute(f,'Choisissez entre 0,5 et 50 %.',$('r-taux'));if(!(min>=100&&min<=50000))return faute(f,'Choisissez un minimum entre 1 et 500 €.',$('r-min'));if(!(max>=100&&max<=50000))return faute(f,'Choisissez un plafond entre 1 et 500 €.',$('r-max'));
