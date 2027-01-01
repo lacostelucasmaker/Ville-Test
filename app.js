@@ -12,7 +12,7 @@ const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 const I={accueil:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',agenda:'<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>',carte:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',services:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',signaler:'<path d="M12 4 2.500 20h19zM12 10v4M12 17v.1"/>',tel:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',film:'<path d="M3 5h18v14H3zM8 5v14M16 5v14M3 12h18"/>',bac:'<path d="M5 7h14l-1.500 13h-11zM3 7h18M9 7V4h6v3"/>',lieu:'<path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',gens:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>',compte:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>',commerce:'<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"/>',alerte:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>'};
 const VUES={accueil:'Accueil',commerces:'Commerces',agenda:'Agenda',carte:'Carte',services:'Infos',signaler:'Signaler'};
 // Un raccourci peut viser une partie précise d'une vue
-const AUTRES={compte:'Mon compte',commercant:'Espace commerçant',service:'Espace des services'};
+const AUTRES={compte:'Mon compte',commercant:'Espace commerçant',service:'Espace de la mairie'};
 const DANS={numeros:'services',cine:'agenda',qr:'commerces',signalements:'signaler',reponses:'signaler'};
 $('nav').innerHTML=Object.entries(VUES).map(([k,n])=>`<a href="#${k}"><span class="pic">${ico(I[k==='commerces'?'commerce':k])}</span>${n}</a>`).join('');$('lien-compte').innerHTML=ico(I.compte);
 $('rapides').innerHTML=[['signaler','signaler','Signaler un problème'],['numeros','tel','Numéros utiles'],['r-demarches','services','Démarches'],['p-dechets','bac','Déchets et tri'],['cine','film','Séances de cinéma'],['r-lieux','lieu','Lieux et équipements'],['associations','gens','Associations'],['p-recevoir-les-alertes','alerte','Recevoir les alertes']]
@@ -522,27 +522,26 @@ function commercant(dit=''){const m=com(),id=m.gere,r=regle(m,id),L=m.pubs.filte
     redit(gardeC(m)?t:PLEIN)}}
 
 // Signalements publics : démonstration. Exemples fictifs, tout reste sur l'appareil, la mairie ne reçoit rien.
-// Chaque type tombe dans un service de la commune. Noms repris de l'organigramme de voreppe.fr, répartition à valider par la mairie.
+// Décision de Lucas : une seule boîte de réception, la mairie répartit ensuite en interne. L'auteur est anonyme aussi pour la mairie.
+// Adresse de réception : à définir par la mairie, aucun envoi n'est branché.
 const CLES='voreppe-signalements';
-const SERVICES={espace:{t:'Espace public',s:'voirie, espaces verts, propreté',types:['voirie','proprete','vert','lumiere','bac']},police:{t:'Police municipale',s:'stationnement, sécurité',types:['securite']},accueil:{t:'Accueil de la mairie',s:'tout le reste',types:[]}};
-const serviceDe=type=>Object.keys(SERVICES).find(k=>SERVICES[k].types.includes(type))||'accueil';
-// Règle de Lucas : un signalement devient public quand la ville y répond. Avant, seuls l'auteur et le service le voient.
+// Règle de Lucas : un signalement devient public quand la ville y répond. Avant, seuls l'auteur et la mairie le voient.
 // prive : la ville a répondu à l'auteur sans publier.
 const ETATS={attente:['En attente de réponse',''],cours:['Pris en charge','cours'],fait:['Résolu','fait'],prive:['Réponse privée','']};
 const ilya=n=>new Date(Date.parse(paris().iso)-n*864e5).toISOString().slice(0,10);
 const exemplesS=()=>[
-  {id:'ex1',type:'voirie',ou:'Rue de l’Exemple, devant le n° 12',x:'Un trou s’est formé au bord de la chaussée. Les vélos font un écart.',d:ilya(2),sv:'espace',e:'attente',r:[]},
-  {id:'ex2',type:'proprete',ou:'Parking de l’Exemple',x:'Des cartons et un matelas sont déposés à côté des conteneurs.',d:ilya(5),sv:'espace',e:'cours',r:[{d:ilya(4),sv:'espace',x:'Merci. Une équipe passera enlever ce dépôt cette semaine.'}]},
-  {id:'ex3',type:'vert',ou:'Square de l’Exemple',x:'Une branche cassée pend au-dessus du banc.',d:ilya(12),sv:'espace',e:'fait',r:[{d:ilya(10),sv:'espace',x:'La branche a été coupée ce matin. Le banc est de nouveau accessible.'}]},
-  {id:'ex4',type:'securite',ou:'Place de l’Exemple',x:'La voiture de M. Exemple est encore garée sur le passage piéton de l’école.',d:ilya(1),sv:'police',e:'attente',r:[]}];
+  {id:'ex1',type:'voirie',ou:'Rue de l’Exemple, devant le n° 12',x:'Un trou s’est formé au bord de la chaussée. Les vélos font un écart.',d:ilya(2),e:'attente',r:[]},
+  {id:'ex2',type:'proprete',ou:'Parking de l’Exemple',x:'Des cartons et un matelas sont déposés à côté des conteneurs.',d:ilya(5),e:'cours',r:[{d:ilya(4),x:'Merci. Une équipe passera enlever ce dépôt cette semaine.'}]},
+  {id:'ex3',type:'vert',ou:'Square de l’Exemple',x:'Une branche cassée pend au-dessus du banc.',d:ilya(12),e:'fait',r:[{d:ilya(10),x:'La branche a été coupée ce matin. Le banc est de nouveau accessible.'}]},
+  {id:'ex4',type:'securite',ou:'Place de l’Exemple',x:'La voiture de M. Exemple est encore garée sur le passage piéton de l’école.',d:ilya(1),e:'attente',r:[]}];
 function sigs(){let L=null;try{L=JSON.parse(localStorage.getItem(CLES))}catch{}
-  return(Array.isArray(L)?L:exemplesS()).filter(s=>s&&s.id&&ETATS[s.e]&&SERVICES[s.sv]&&Array.isArray(s.r))}
+  return(Array.isArray(L)?L:exemplesS()).filter(s=>s&&s.id&&ETATS[s.e]&&Array.isArray(s.r))}
 const gardeS=L=>{try{localStorage.setItem(CLES,JSON.stringify(L));return true}catch{return false}};
 const publicS=s=>s.e==='cours'||s.e==='fait';
 const typeS=s=>D?.signal.find(x=>x.id===s.type)?.t||'Signalement';
 const DEMOS='<div class="infos demo"><p>Démonstration, exemples fictifs.</p>La mairie ne reçoit rien. Vos essais ne sont visibles que sur cet appareil.</div>';
-const reponseS=r=>`<div class="rep"><b>${esc(SERVICES[r.sv]?.t||'La ville')}</b><p>${esc(r.x)}</p><small>Réponse du ${esc(long(r.d))}</small></div>`;
-const carteS=(s,suite='')=>`<article class="sgn"><span class="etat ${ETATS[s.e][1]}">${ETATS[s.e][0]}</span><h3>${esc(typeS(s))}</h3><small>${esc(s.ou)}</small><p>${esc(s.x)}</p><small>${s.moi?'Votre signalement, sans votre nom pour les autres':'Signalement anonyme'}, ${esc(long(s.d))}. Service : ${esc(SERVICES[s.sv].t)}.</small>${s.e==='attente'&&s.moi?'<p class="pt">Il deviendra public quand la ville aura répondu. D’ici là, vous seul et le service le voyez.</p>':s.e==='prive'?'<p class="pt">La ville a répondu sans publier. Ce signalement n’est pas public.</p>':''}${s.m?'<p class="pt">Texte modifié par le service avant publication.</p>':''}${s.r.map(reponseS).join('')}${suite}</article>`;
+const reponseS=r=>`<div class="rep"><b>Réponse de la ville</b><p>${esc(r.x)}</p><small>${esc(long(r.d))}</small></div>`;
+const carteS=(s,suite='')=>`<article class="sgn"><span class="etat ${ETATS[s.e][1]}">${ETATS[s.e][0]}</span><h3>${esc(typeS(s))}</h3><small>${esc(s.ou)}</small><p>${esc(s.x)}</p><small>${s.moi?'Votre signalement, anonyme':'Signalement anonyme'}, ${esc(long(s.d))}</small>${s.e==='attente'&&s.moi?'<p class="pt">Il deviendra public quand la ville aura répondu. D’ici là, seule la mairie le voit, sans savoir qui l’a écrit.</p>':s.e==='prive'?'<p class="pt">La ville a répondu sans publier. Ce signalement n’est pas public.</p>':''}${s.m?'<p class="pt">Texte modifié par la mairie avant publication.</p>':''}${s.r.map(reponseS).join('')}${suite}</article>`;
 
 let filtreS='';
 function ongletS(h){for(const a of $('onglets').children)a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
@@ -568,26 +567,23 @@ function signal(S){
   $('sig').onsubmit=e=>{e.preventDefault();const r=lire(),ou=r.ou.trim(),quoi=r.quoi.trim(),s=S.find(x=>x.id===r.type),po=perso(ou),pq=perso(quoi);
     const [man,c]=!s?['Choisissez le type de problème.',$('t-'+S[0].id)]:!ou?['Indiquez le lieu.',$('ou')]:po?[`Retirez ${po} du lieu : il sera public.`,$('ou')]:!quoi?['Décrivez le problème en quelques mots.',$('quoi')]:pq?[`Retirez ${pq} du message : il sera public.`,$('quoi')]:['',null];
     $('err').textContent=man;if(man)return c.focus();
-    const sv=serviceDe(s.id),L=sigs();L.unshift({id:Date.now().toString(36),type:s.id,ou,x:quoi,d:paris().iso,sv,e:'attente',r:[],moi:true});
+    const L=sigs();L.unshift({id:Date.now().toString(36),type:s.id,ou,x:quoi,d:paris().iso,e:'attente',r:[],moi:true});
     if(!gardeS(L)){$('err').textContent=PLEIN;return}
     const txt=`Signalement : ${s.t}\nLieu : ${ou}\n\n${quoi}`,ph=$('photo').files.length;
-    $('pret').innerHTML=`<h2>Essai enregistré</h2><p><b>La mairie n’a rien reçu.</b> Cet essai reste sur votre appareil.</p><h3>Dans la version réelle</h3><ol><li>Il arriverait au service « ${esc(SERVICES[sv].t)} ».</li><li>Le service vous répondrait.</li><li>Votre signalement et la réponse deviendraient alors publics, sans votre nom.</li></ol><div class="acts"><a class="btn plein" href="#signalements">Voir mon signalement</a><a class="btn" href="#service" data-sv="${sv}">Jouer le rôle du service</a></div>
+    $('pret').innerHTML=`<h2>Essai enregistré</h2><p><b>La mairie n’a rien reçu.</b> Cet essai reste sur votre appareil.</p><h3>Dans la version réelle</h3><ol><li>Il arriverait dans une boîte unique à la mairie, sans votre identité.</li><li>La réponse s’afficherait dans « Mes signalements ».</li><li>Votre signalement et la réponse deviendraient alors publics.</li></ol><div class="acts"><a class="btn plein" href="#signalements">Voir mon signalement</a><a class="btn" href="#service">Jouer le rôle de la mairie</a></div>
       <h3>Le problème est réel ?</h3><p>${s.tel?`Le plus direct est d’appeler le <a href="${tel(s.tel)}">${esc(s.tel)}</a>. ${esc(s.q)}.`:`Dans le formulaire de la ville, choisissez « ${esc(s.q)} »${ph?' et joignez votre photo':''}.`}</p><div class="acts"><button type="button" class="btn" id="copie">Copier mon message</button>${s.tel&&s.id!=='securite'?'':`<a class="btn" href="${CONTACT}" ${ext}>Ouvrir le formulaire de la ville</a>`}<button type="button" class="btn" id="neuf">Faire un autre signalement</button></div><p id="dit" role="status"></p>`;
     $('sig').reset();$('photo').onchange();garde();$('sig').hidden=true;
     $('pret').hidden=false;$('pret').focus();$('contenu').scrollTop=0;
-    $('pret').querySelector('[data-sv]').onclick=()=>{gereS=sv};
     $('copie').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('dit').textContent='Message copié. Il vous reste à l’envoyer.'}catch{$('dit').textContent='Copie impossible ici. Sélectionnez le texte à la main.'}};
     $('neuf').onclick=()=>{neufS();$('t-'+S[0].id).focus()}}}
 
-// Côté mairie : pas de fausse connexion, on choisit le service à essayer
-let gereS='espace';
-function espaceS(dit=''){const V=$('v-service').firstElementChild,L=sigs(),M=L.filter(s=>s.sv===gereS),n=k=>L.filter(s=>s.sv===k&&s.e==='attente').length;
+// Côté mairie : pas de fausse connexion, une seule boîte de réception
+function espaceS(dit=''){const V=$('v-service').firstElementChild,M=sigs();
   const reponse=s=>`<label for="r-${s.id}">Réponse de la ville</label><textarea id="r-${s.id}" name="r" rows="3" maxlength="600"></textarea><div class="puces" role="group" aria-label="État après la réponse" style="margin-top:10px"><label><input type="radio" name="e" value="cours" checked>Pris en charge</label><label><input type="radio" name="e" value="fait">Résolu</label></div><p class="err" role="alert"></p>`;
   const bloc=(t,K,f,vide)=>`<h2>${t} (${K.length})</h2>${K.map(f).join('')||`<p class="pt">${vide}</p>`}`;
-  V.innerHTML=`<a class="retour" href="#reponses">Réponses de la ville</a><h1>Espace des services</h1><p class="dit" role="status" tabindex="-1">${esc(dit)}</p>${DEMOS}
-   <label for="gereS">Service à essayer</label><select id="gereS">${Object.entries(SERVICES).map(([k,x])=>`<option value="${k}"${k===gereS?' selected':''}>${esc(x.t)}${n(k)?`, ${n(k)} à traiter`:''}</option>`).join('')}</select><p class="pt">Ce service reçoit : ${esc(SERVICES[gereS].s)}. Dans la version réelle, chaque agent se connectera. Répartition à valider par la mairie.</p>`
-   +bloc('À traiter',M.filter(s=>s.e==='attente'),s=>`<article class="sgn"><h3>${esc(typeS(s))}</h3><small>Sans nom d’auteur, ${esc(long(s.d))}</small><form data-id="${s.id}" novalidate><label for="o-${s.id}">Lieu, version publique</label><input id="o-${s.id}" name="ou" maxlength="120" value="${esc(s.ou)}"><label for="x-${s.id}">Texte, version publique</label><textarea id="x-${s.id}" name="x" rows="3" maxlength="600">${esc(s.x)}</textarea><p class="pt">Retirez ici un nom, une insulte ou une accusation. Ne changez pas le sens.</p>${reponse(s)}<div class="acts"><button class="btn plein">Répondre et publier</button><button type="button" class="btn" data-prive>Répondre sans publier</button></div>
-     <label for="v-${s.id}">Transférer à un autre service</label><select id="v-${s.id}" data-vers="${s.id}"><option value="">Choisir</option>${Object.entries(SERVICES).filter(([k])=>k!==s.sv).map(([k,x])=>`<option value="${k}">${esc(x.t)}</option>`).join('')}</select></form></article>`,'Rien à traiter.')
+  V.innerHTML=`<a class="retour" href="#reponses">Réponses de la ville</a><h1>Espace de la mairie</h1><p class="dit" role="status" tabindex="-1">${esc(dit)}</p>${DEMOS}
+   <p>Tous les signalements arrivent ici, dans une boîte unique. La mairie les répartit ensuite en interne.</p><p class="pt">L’auteur est anonyme aussi pour vous : la réponse lui parvient dans l’appli. Dans la version réelle, cet espace demandera une connexion.</p>`
+   +bloc('À traiter',M.filter(s=>s.e==='attente'),s=>`<article class="sgn"><h3>${esc(typeS(s))}</h3><small>Anonyme, ${esc(long(s.d))}</small><form data-id="${s.id}" novalidate><label for="o-${s.id}">Lieu, version publique</label><input id="o-${s.id}" name="ou" maxlength="120" value="${esc(s.ou)}"><label for="x-${s.id}">Texte, version publique</label><textarea id="x-${s.id}" name="x" rows="3" maxlength="600">${esc(s.x)}</textarea><p class="pt">Retirez ici un nom, une insulte ou une accusation. Ne changez pas le sens.</p>${reponse(s)}<div class="acts"><button class="btn plein">Répondre et publier</button><button type="button" class="btn" data-prive>Répondre sans publier</button></div></form></article>`,'Rien à traiter.')
    +bloc('Pris en charge, publics',M.filter(s=>s.e==='cours'),s=>carteS(s,`<form data-id="${s.id}" novalidate>${reponse(s)}<button class="btn plein">Publier la réponse</button></form>`),'Aucun.')
    +bloc('Terminés',M.filter(s=>s.e==='fait'||s.e==='prive'),s=>carteS(s),'Aucun.')
    +`<h2>Recommencer</h2><p class="pt">Efface vos essais et remet les exemples.</p><button type="button" class="btn" data-zero>Remettre à zéro</button>`;
@@ -597,11 +593,9 @@ function espaceS(dit=''){const V=$('v-service').firstElementChild,L=sigs(),M=L.f
     if(c.x&&!prive)for(const [x,vide] of [[c.ou,'Indiquez le lieu.'],[c.x,'Le texte est vide.']]){const p=perso(x.value);if(!x.value.trim()||p)return faute(p?`Retirez ${p} avant de publier.`:vide,x)}
     if(!r)return faute('Écrivez une réponse.',c.r);
     const p=perso(r);if(!prive&&/plaque|e-mail/.test(p))return faute(`Retirez ${p} : la réponse est publique.`,c.r);
-    change(f.dataset.id,s=>{s.r.push({d:paris().iso,sv:s.sv,x:r});s.e=prive?'prive':c.e.value;
+    change(f.dataset.id,s=>{s.r.push({d:paris().iso,x:r});s.e=prive?'prive':c.e.value;
       if(c.x&&!prive){const ou=c.ou.value.trim(),x=c.x.value.trim();if(ou!==s.ou||x!==s.x)s.m=true;s.ou=ou;s.x=x}},prive?'Réponse envoyée à l’auteur seul. Rien n’est publié.':'Réponse publiée dans « Réponses de la ville ».')};
   V.onsubmit=e=>{e.preventDefault();repond(e.target,false)};
-  V.onchange=e=>{const t=e.target;if(t.id==='gereS'){gereS=t.value;espaceS();$('gereS').focus()}
-    else if(t.dataset.vers&&t.value)change(t.dataset.vers,s=>{s.sv=t.value},`Transféré : ${SERVICES[t.value].t}.`)};
   V.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if('prive' in b.dataset)repond(b.form,true);
     else if('zero' in b.dataset){try{localStorage.removeItem(CLES);redit('Les exemples sont remis en place.')}catch{redit(PLEIN)}}}}

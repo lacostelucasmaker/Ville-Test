@@ -146,19 +146,19 @@ try{const j=new Date().toDateString(),force=new URLSearchParams(location.search)
   <div class="onglets" id="onglets" role="navigation" aria-label="Signalements"><a href="#signaler">Signaler</a><a href="#signalements">Mes signalements</a><a href="#reponses">Réponses de la ville</a></div>
   <div id="s-form">
     <form id="sig" novalidate>
-      <p>Votre signalement devient public, sans votre nom, quand la ville y répond. En cas de danger, appelez le 17, le 18 ou le 112.</p>
+      <p>Votre signalement est anonyme, même pour la mairie. Il devient public quand la ville y répond. En cas de danger, appelez le 17, le 18 ou le 112.</p>
       <div class="infos demo"><p>Démonstration : la mairie ne reçoit rien.</p>L’appli vous indiquera ensuite comment prévenir vraiment le bon service.</div>
       <fieldset><legend>De quoi s’agit-il ?</legend><div class="puces" id="types"></div></fieldset>
       <label for="ou">Où est-ce ?</label><input id="ou" maxlength="120" placeholder="Numéro, rue, repère" autocomplete="off" aria-describedby="ou-aide"><p class="pt" id="ou-aide">Ce lieu sera public après la réponse de la ville.</p><button type="button" class="btn mon-ad" id="mon-ad" hidden>Utiliser mon adresse</button>
       <label for="quoi">Que se passe-t-il ?</label><textarea id="quoi" rows="4" maxlength="600" aria-describedby="quoi-aide"></textarea><p class="pt" id="quoi-aide">N’écrivez ni nom, ni téléphone, ni plaque d’immatriculation.</p>
-      <label for="photo">Photo (facultatif)</label><input id="photo" type="file" accept="image/*" aria-describedby="photo-aide"><p class="pt" id="photo-aide">Réservée au service, jamais publiée. Dans cette démonstration, elle n’est pas gardée.</p><img id="apercu" alt="Aperçu de votre photo" hidden>
+      <label for="photo">Photo (facultatif)</label><input id="photo" type="file" accept="image/*" aria-describedby="photo-aide"><p class="pt" id="photo-aide">Réservée à la mairie, jamais publiée. Dans cette démonstration, elle n’est pas gardée.</p><img id="apercu" alt="Aperçu de votre photo" hidden>
       <p id="err" role="alert"></p>
       <button class="btn plein">Essayer l’envoi</button>
     </form>
     <div id="pret" tabindex="-1" hidden></div>
   </div>
   <div id="s-liste" hidden></div>
-  <p class="pt pro">Vous travaillez à la mairie ? <a href="#service">Ouvrir l’espace des services</a></p>
+  <p class="pt pro">Vous travaillez à la mairie ? <a href="#service">Ouvrir l’espace de la mairie</a></p>
 </div></section>
 
 <section id="v-service" class="vue" hidden><div class="cadre etroit"></div></section>
