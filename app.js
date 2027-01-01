@@ -620,7 +620,7 @@ if(!window.claude&&'serviceWorker' in navigator){
   const version=()=>fetch('sw.js',{method:'HEAD',cache:'no-store'}).then(r=>r.ok?r.headers.get('etag')||r.headers.get('last-modified'):null).catch(()=>null);
   let nouvelle=false,vu=Date.now();const charge=version();
   const occupe=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||$('photo').files.length>0||['signaler','compte','commerces','commercant','service'].some(v=>$('v-'+v)&&!$('v-'+v).hidden);
-  const recharge=()=>{if(nouvelle&&!occupe())location.reload()};
+  const recharge=()=>{if(nouvelle&&!occupe()){try{sessionStorage.setItem('voreppe-maj','1')}catch{}location.reload()}};
   document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;const v=await version();if(v&&v!==await charge)nouvelle=true;
     if(!nouvelle&&D&&D.releve<paris().iso&&Date.now()-vu>6e5){vu=Date.now();const d=await duRobot();if(d&&d.releve>D.releve)nouvelle=true}recharge()});
   addEventListener('hashchange',()=>setTimeout(recharge));
