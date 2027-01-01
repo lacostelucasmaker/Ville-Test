@@ -21,6 +21,7 @@ h1{font-size:34px;line-height:1.05;font-weight:800;margin:4px 0 16px}h2{font-siz
 .hero{position:relative;height:clamp(380px,62vh,620px);overflow:hidden}.hero>svg{position:absolute;inset:0;width:100%;height:100%}
 .titre{position:absolute;left:max(16px,calc(50% - 574px));top:22px;right:16px}
 .titre h1{font-size:clamp(46px,9vw,84px);margin:0;color:light-dark(#0E2A33,#fff);letter-spacing:-.02em}
+.titre h1 small{display:block;font-size:.5em;line-height:1;letter-spacing:-.01em}
 #etat{display:inline-block;margin:10px 0 0;padding:8px 14px;border-radius:10px;background:#0E2A33;color:#fff;font-weight:600;font-size:16px}
 #etat::before{content:"";display:inline-block;width:10px;height:10px;margin-right:9px;border-radius:50%;background:var(--or)}#etat.ok::before{background:#6FDC96}
 .rapides{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
