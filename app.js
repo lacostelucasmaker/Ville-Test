@@ -177,7 +177,7 @@ $('res').addEventListener('click',e=>{voulu=e.target.closest('[data-as]')?.datas
 
 function demarre(d){D=d;const auj=paris().iso;
   for(const k of ['pages','actus','agenda','films'])for(const p of D[k])PAR[p.id]=Object.assign(p,{k2:p.k,k});
-  $('releve').textContent=long(D.releve);
+  $('releve').textContent=long(D.releve)+(!window.claude&&Date.parse(auj)-Date.parse(D.releve)>1.5*864e5?' (mise à jour en retard)':'');
   if(D.mairie){const majE=()=>{const [o,t]=etat(D.mairie);if($('etat').textContent!==t)$('etat').textContent=t;$('etat').classList.toggle('ok',o)};majE();setInterval(majE,30000)}else $('etat').hidden=$('bm').hidden=true;
   $('actus').innerHTML=D.actus.map(a=>rang(a.id,a.t,[a.x,a.d&&long(a.d)].filter(Boolean).join('. '))).join('');
   // Agenda et cinéma
@@ -498,7 +498,16 @@ function signal(S){
     $('range').onclick=()=>{const m=moi();m.sig.unshift({t:s.t+', '+r.ou.trim(),d:paris().iso,x:txt});const ok=garder(m);$('range').disabled=ok;$('dit').textContent=ok?'Gardé dans votre compte, sans la photo. Il vous reste à l’envoyer.':PLEIN};
     $('neuf').onclick=()=>{$('sig').reset();$('photo').onchange();$('pret').hidden=true;garde();$('t-'+S[0].id).focus()}}}
 
-fetch('contenu.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(demarre).catch(e=>{console.error(e);$('etat').textContent='Infos indisponibles. Rechargez la page.';va()});
+// Contenu : relevé chaque matin par le robot du dépôt (.github/workflows/contenu.yml), dans la branche « contenu ».
+// La dernière copie reçue reste sur le téléphone. contenu.json, livré avec l'appli, sert de secours. Le plus récent gagne.
+const RELEVE='https://raw.githubusercontent.com/lacostelucasmaker/Ville-Test/contenu/contenu.json',COPIE='contenu-ville';
+const juste=d=>d&&/^\d{4}-\d\d-\d\d$/.test(d.releve)&&['actus','agenda','films','assos','pages'].every(k=>Array.isArray(d[k]))&&d.pages.length?d:null;
+const duRobot=async()=>{if(window.claude)return null;
+  try{const r=await fetch(RELEVE,{cache:'no-cache',signal:AbortSignal.timeout?.(8000)}),x=r.ok&&r.clone(),d=r.ok&&juste(await r.json());
+    if(d){caches.open(COPIE).then(c=>c.put(RELEVE,x)).catch(()=>{});return d}}catch(e){console.warn('Relevé du matin non reçu',e)}
+  try{const r=await caches.match(RELEVE);return r?juste(await r.json()):null}catch{return null}};
+const livre=()=>fetch('contenu.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>null);
+Promise.all([duRobot(),livre()]).then(([a,b])=>{const d=a&&(!b||a.releve>=b.releve)?a:b;if(!d)throw Error('aucun contenu');return d}).then(demarre).catch(e=>{console.error(e);$('etat').textContent='Infos indisponibles. Rechargez la page.';va()});
 
 // Hors de Claude, sur un hébergement en https : installation sur le téléphone et lecture hors connexion
 if(!window.claude&&'serviceWorker' in navigator){
@@ -507,10 +516,11 @@ if(!window.claude&&'serviceWorker' in navigator){
   // Android garde l'appli ouverte en arrière-plan : à chaque retour, on regarde si une version plus récente est en ligne et on recharge.
   // Pas de rechargement pendant une saisie ni quand une photo est jointe : il attend le prochain changement d'écran ou retour.
   const version=()=>fetch('sw.js',{method:'HEAD',cache:'no-store'}).then(r=>r.ok?r.headers.get('etag')||r.headers.get('last-modified'):null).catch(()=>null);
-  let nouvelle=false;const charge=version();
+  let nouvelle=false,vu=Date.now();const charge=version();
   const occupe=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||$('photo').files.length>0||['signaler','compte','commerces','commercant'].some(v=>$('v-'+v)&&!$('v-'+v).hidden);
   const recharge=()=>{if(nouvelle&&!occupe())location.reload()};
-  document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;const v=await version();if(v&&v!==await charge)nouvelle=true;recharge()});
+  document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;const v=await version();if(v&&v!==await charge)nouvelle=true;
+    if(!nouvelle&&D&&D.releve<paris().iso&&Date.now()-vu>6e5){vu=Date.now();const d=await duRobot();if(d&&d.releve>D.releve)nouvelle=true}recharge()});
   addEventListener('hashchange',()=>setTimeout(recharge));
   const seul=matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iPhone|iPad/.test(navigator.userAgent),b=$('install');
   if(ios&&!seul){b.innerHTML='<h2>Installer l’appli</h2><p>Dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».</p>';b.hidden=false}

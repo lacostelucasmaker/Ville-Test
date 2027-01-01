@@ -1,0 +1,49 @@
+# Relit voreppe.fr chaque matin et range le résultat dans la branche « contenu », lue par l'appli.
+# Aucune clé, aucun secret. En cas de doute sur le site, rien n'est publié et l'exécution passe en rouge.
+# Pour l'arrêter : onglet Actions, « Contenu du matin », menu …, Disable workflow.
+name: Contenu du matin
+on:
+  schedule:
+    # Heures UTC : 5 h 17 à Paris l'hiver, 6 h 17 l'été. Le second passage ne sert que si le premier a échoué.
+    - cron: '17 4 * * *'
+    - cron: '47 6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/contenu.yml', '.github/robot/contenu.py', '.github/robot/reglages.json']
+  # Sur une PR : essai complet, sans publier
+  pull_request:
+    paths: ['.github/workflows/contenu.yml', '.github/robot/contenu.py', '.github/robot/reglages.json']
+permissions:
+  contents: write
+concurrency: contenu-${{ github.ref }}
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier que voreppe.fr répond
+        run: |
+          for i in 1 2; do
+            curl -sS -m 20 -A appli-communale/1.0 -o /dev/null -w 'code %{http_code}, adresse %{remote_ip}, connexion %{time_connect} s, chiffrement %{time_appconnect} s, total %{time_total} s\n' https://www.voreppe.fr/ && exit 0
+            sleep 5
+          done
+          echo "::error::voreppe.fr ne répond pas à ce serveur, rien n'est modifié"; exit 1
+      - name: Relire voreppe.fr
+        run: |
+          mkdir -p /tmp/sortie
+          git fetch --depth=1 origin contenu && git show FETCH_HEAD:contenu.json > /tmp/veille.json || { echo "Premier relevé"; rm -f /tmp/veille.json; }
+          python3 .github/robot/contenu.py /tmp/sortie/contenu.json contenu.json /tmp/veille.json
+      - name: Publier
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cd /tmp/sortie
+          [ -f contenu.json ] || exit 0
+          git init -q -b contenu
+          git add contenu.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Contenu du $(date +%d/%m/%Y)"
+          # La branche ne garde que le dernier relevé
+          git push -qf "https://x-access-token:${JETON}@github.com/${GITHUB_REPOSITORY}.git" contenu
+        env:
+          JETON: ${{ github.token }}
