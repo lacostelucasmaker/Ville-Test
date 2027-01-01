@@ -29,9 +29,11 @@ const genre=e=>{for(const x of [e.t,e.c,e.l]){const s=sans(x).replace(/œ/g,'oe'
 const litF=t=>{const f={};for(const l of t.split(/\r?\n/)){const k=/^\s*(titre|texte|type|fin|lien|source)\s*:\s*(.*?)\s*$/i.exec(l);if(k)f[k[1].toLowerCase()]=k[2]}return f};
 const finF=f=>/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(?:à\s*)?(\d{1,2})\s*[h:]\s*(\d{2})?)?$/i.exec(f.fin||'');
 const actif=f=>{const k=finF(f),{iso,m}=paris(),j=k&&`${k[3]}-${k[2].padStart(2,0)}-${k[1].padStart(2,0)}`;return!!(f.titre&&k&&(iso<j||iso===j&&(!k[4]||m<k[4]*60+ +(k[5]||0))))};
-// L'info flash s'efface seulement si la vigilance officielle, relevée depuis peu, annonce le même phénomène à un niveau au moins égal
-const doublon=(f,A,frais)=>{const t=sans(f.titre),n=/rouge/.test(t)?4:/orange/.test(t)?3:/jaune/.test(t)?2:0;
-  return!!n&&/^vigilance/.test(t)&&frais&&A.some(a=>a.niveau>=n&&sans(a.phenomene).split(/[^a-z]+/).some(w=>w.length>3&&t.includes(w)))};
+// Niveau annoncé par une info flash titrée « Vigilance orange... », 0 sinon
+const nivF=f=>{const t=sans(f.titre);return!/^vigilance/.test(t)?0:/rouge/.test(t)?4:/orange/.test(t)?3:/jaune/.test(t)?2:0};
+// Notifications : l'info flash ne prévient pas une seconde fois si la vigilance officielle, relevée depuis peu, annonce le même phénomène à un niveau au moins égal
+const doublon=(f,A,frais)=>{const t=sans(f.titre),n=nivF(f);
+  return!!n&&frais&&A.some(a=>a.niveau>=n&&sans(a.phenomene).split(/[^a-z]+/).some(w=>w.length>3&&t.includes(w)))};
 
 const lit=async k=>{const r=await(await caches.open(BOITE)).match(k);return r?r.json():null};
 const ecrit=async(k,v)=>(await caches.open(BOITE)).put(k,new Response(JSON.stringify(v)));
@@ -77,4 +79,4 @@ async function verifie(reg){const choix={...VIDE,...await lit('choix')};if(!choi
   await ecrit('vu',M);return N.length}
 // Un verrou évite le doublon si la page et l'arrière-plan vérifient en même temps
 const verifier=reg=>navigator.locks?navigator.locks.request('notifs',()=>verifie(reg)):verifie(reg);
-return{GENRES,AUTRE,genre,sans,paris,jour,litF,finF,actif,doublon,compare,montre,verifier,ecrit,BOITE,VIDE}})();
+return{GENRES,AUTRE,genre,sans,paris,jour,litF,finF,actif,nivF,compare,montre,verifier,ecrit,BOITE,VIDE}})();
