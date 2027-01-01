@@ -69,7 +69,7 @@ function compare(choix,vu,{d,v,f},t=Date.now()){const {iso,m}=paris(new Date(t))
   return{N,M}}
 
 // La nuit, tout sauf les alertes arrive sans bruit
-const montre=(reg,n)=>{const {m}=paris();return reg.showNotification(n.t,{body:n.x,tag:n.tag,renotify:true,icon:'icons/vallee-192.png',badge:'icons/badge-96.png',lang:'fr',silent:!n.fort&&(m<480||m>=1260),data:{h:n.h}})};
+const montre=(reg,n)=>{const {m}=paris();return reg.showNotification(n.t,{body:n.x,tag:n.tag,renotify:true,icon:'icons/toits-192.png',badge:'icons/badge-96.png',lang:'fr',silent:!n.fort&&(m<480||m>=1260),data:{h:n.h}})};
 async function verifie(reg){const choix={...VIDE,...await lit('choix')};if(!choix.mairie&&!choix.themes.length)return 0;
   const [d,v,t]=await Promise.all([choix.themes.length?contenu():null,choix.mairie?web(VIGI):null,choix.mairie?web('info-flash.txt','text'):null]);
   const {N,M}=compare(choix,await lit('vu')||{},{d,v,f:t===null?null:litF(t)});
